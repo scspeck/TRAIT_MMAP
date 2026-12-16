@@ -1,0 +1,24 @@
+# v1.0.0 release audit
+
+Baseline: index.html blob `9bfe158d996eeb7eeeebb13279026be2249e1123`. Static review; browser validation pending. Work is isolated on release/v1.0.0.
+
+| ID | Finding | Acceptance criterion | Status |
+|---|---|---|---|
+| AUD-001 | Numeric missing checkbox ignored | Active numeric filters honor checkbox; inactive filters unaffected | Implemented; tests pending |
+| AUD-002 | Ambiguous numeric parsing | Explicit parsing policy; repeat scientific demonstration | Open |
+| AUD-003 | Permissive coordinates | Signed decimal degrees and bounds validated | Open |
+| AUD-004 | Unknown year exclusion | Checkbox works at full observed year range | Implemented; tests pending |
+| AUD-005 | Export field collisions | Original attributes preserved in CSV and GeoJSON | Open |
+| AUD-006 | Persistent selection | Hidden selected records clearly identified | Open |
+| AUD-007 | Dataset reset | No stale map layers or records | Open |
+| AUD-008 | Debounced filtering | Immediate export matches current filters | Open |
+| AUD-009 | Unpinned geocoder | Compatible version pinned | Open |
+| AUD-010 | External services | Availability and privacy limitations documented | Open |
+| AUD-011 | CSV parse warnings | Malformed rows and duplicate headers handled explicitly | Open |
+| AUD-012 | Spreadsheet formulas | Export safety documented without silently changing source values | Open |
+
+## Phase 1 validation
+
+Run `node --test tests/filter-regression.test.cjs` from repository root with Node.js 20 or later. These tests exercise extracted production functions with mocked controls, not a browser. Verify the corresponding controls and summaries manually in the browser. Missing numeric values currently include any value the existing parser cannot interpret. All-unknown date datasets currently hide the year controls; review separately. No parsing rules changed in phase 1.
+
+Do not merge or publish until regression tests, browser validation, and the scientific demonstration have been reviewed.
