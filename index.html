@@ -1522,7 +1522,10 @@ function traitPasses(row) {
       const active = exactText !== "" || minText !== "" || maxText !== "";
       if (!active) continue;
       const n = parseFinite(raw);
-      if (n === null) return false;
+      if (n === null) {
+        if (filter.missingCheck.checked) continue;
+        return false;
+      }
       const exact = exactText === "" ? null : Number(exactText);
       const min = minText === "" ? null : Number(minText);
       const max = maxText === "" ? null : Number(maxText);
@@ -1595,7 +1598,8 @@ function compileFilterPlan() {
         field: filter.field,
         exact: exact !== null && Number.isFinite(exact) ? exact : null,
         min: min !== null && Number.isFinite(min) ? min : null,
-        max: max !== null && Number.isFinite(max) ? max : null
+        max: max !== null && Number.isFinite(max) ? max : null,
+        includeMissing: filter.missingCheck.checked
       });
       continue;
     }
@@ -1616,7 +1620,7 @@ function compileFilterPlan() {
     const minActive = minY !== null && Number.isFinite(minY) && minY > fullMin;
     const maxActive = maxY !== null && Number.isFinite(maxY) && maxY < fullMax;
 
-    if (minActive || maxActive) {
+    if (minActive || maxActive || !$("includeUnknownYear").checked) {
       plan.year = {
         min: minActive ? minY : null,
         max: maxActive ? maxY : null,
@@ -1640,7 +1644,10 @@ function recordPassesCompiled(rec, plan) {
 
   for (const filter of plan.numeric) {
     const n = parseFinite(row[filter.field]);
-    if (n === null) return false;
+    if (n === null) {
+      if (filter.includeMissing) continue;
+      return false;
+    }
     if (filter.exact !== null && n !== filter.exact) return false;
     if (filter.min !== null && n < filter.min) return false;
     if (filter.max !== null && n > filter.max) return false;
@@ -1791,11 +1798,11 @@ function activeFilterDescriptions() {
     const max = $("yearMax").value.trim();
     const minActive = min !== "" && Number.isFinite(Number(min)) && Number(min) > state.yearExtent[0];
     const maxActive = max !== "" && Number.isFinite(Number(max)) && Number(max) < state.yearExtent[1];
-    const yearFilterActive = minActive || maxActive;
 
     if (minActive) parts.push(`year ≥ ${min}`);
     if (maxActive) parts.push(`year ≤ ${max}`);
-    if (yearFilterActive && !$("includeUnknownYear").checked) parts.push("known year only");
+    if (!$("includeUnknownYear").checked) parts.push("known year only");
+    else if (minActive || maxActive) parts.push("unknown years included");
   }
 
   for (const filter of state.traitFilters.values()) {
@@ -1809,6 +1816,7 @@ function activeFilterDescriptions() {
       if (filter.exactInput.value.trim()) parts.push(`${filter.field} = ${filter.exactInput.value.trim()}`);
       if (filter.minInput.value.trim()) parts.push(`${filter.field} ≥ ${filter.minInput.value.trim()}`);
       if (filter.maxInput.value.trim()) parts.push(`${filter.field} ≤ ${filter.maxInput.value.trim()}`);
+      if (filter.missingCheck.checked && [filter.exactInput, filter.minInput, filter.maxInput].some(el => el.value.trim())) parts.push(`${filter.field}: missing/unparseable values included`);
     }
   }
   return parts;
