@@ -2037,21 +2037,18 @@ map.on(L.Draw.Event.CREATED, e => {
 // ---------------------------------------------------------------------------
 // Export
 // ---------------------------------------------------------------------------
+
 function exportRows(rowIndexes, suffix) {
   const ordered = [...rowIndexes].sort((a,b) => a-b);
-  const rows = ordered.map(rowIndex => {
-    const original = { ...state.rows[rowIndex] };
-    const rec = state.recordByRowIndex.get(rowIndex);
-    return {
-      ...original,
-      trait_mmap_selected: state.selected.has(rowIndex) ? "yes" : "no",
-      trait_mmap_latitude: rec ? rec.lat : "",
-      trait_mmap_longitude: rec ? rec.lon : "",
-      trait_mmap_year: rec && rec.year !== null ? rec.year : ""
-    };
-  });
 
-  csvDownload(rows, `${safeFileStem(state.fileName)}_${suffix}.csv`);
+  const rows = ordered.map(rowIndex => ({
+    ...state.rows[rowIndex]
+  }));
+
+  csvDownload(
+    rows,
+    `${safeFileStem(state.fileName)}_${suffix}.csv`
+  );
 }
 
 
@@ -2063,11 +2060,9 @@ function geoJSONDownload(rowIndexes, suffix) {
     return {
       type:"Feature",
       geometry:{ type:"Point", coordinates:[rec.lon, rec.lat] },
-      properties:{
-        ...state.rows[rowIndex],
-        trait_mmap_selected: state.selected.has(rowIndex) ? "yes" : "no",
-        trait_mmap_year: rec.year !== null ? rec.year : ""
-      }
+      properties: {
+  ...state.rows[rowIndex]
+}
     };
   }).filter(Boolean);
 
