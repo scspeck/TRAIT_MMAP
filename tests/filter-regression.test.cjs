@@ -28,7 +28,7 @@ test('restricted year range can include unknown years',()=>{const f=fixture();f.
 test('combined numeric and year filters retain AND semantics',()=>{const f=fixture();f.numeric.missingCheck.checked=true;f.controls.yearMin.value='2005';f.controls.includeUnknownYear.checked=false;assert.deepEqual(f.matching(),[1]);});
 
 // ============================================================
-// AUD-002 and AUD-003: Numeric and coordinate parsing
+// AUD-002 and AUD-003: Numeric and coordinate parsing, Implemented; validation pending
 // ============================================================
 
 function parserFixture() {
