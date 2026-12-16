@@ -4,10 +4,10 @@ Baseline: index.html blob `9bfe158d996eeb7eeeebb13279026be2249e1123`. Static rev
 
 | ID | Finding | Acceptance criterion | Status |
 |---|---|---|---|
-| AUD-001 | Numeric missing checkbox ignored | Active numeric filters honor checkbox; inactive filters unaffected | Implemented; tests pending |
-| AUD-002 | Ambiguous numeric parsing | Explicit parsing policy; repeat scientific demonstration | Implemented; automated and controlled browser tests passed |
-| AUD-003 | Permissive coordinates | Signed decimal degrees and bounds validated | Implemented; automated and controlled browser tests passed |
-| AUD-004 | Unknown year exclusion | Checkbox works at full observed year range | Implemented; tests pending |
+| AUD-001 | Numeric missing checkbox ignored | Active numeric filters honor checkbox; inactive filters unaffected | Automated and controlled browser tests passed |
+| AUD-002 | Ambiguous numeric parsing | Explicit parsing policy; repeat scientific demonstration | Implemented; tests passed; scientific benchmark discrepancy under review|
+| AUD-003 | Permissive coordinates | Signed decimal degrees and bounds validated | Validated for automated tests, controlled dataset, and MSB mapping counts |
+| AUD-004 | Unknown year exclusion | Checkbox works at full observed year range | Automated tests passed |
 | AUD-005 | Export field collisions | Original attributes preserved in CSV and GeoJSON | Open |
 | AUD-006 | Persistent selection | Hidden selected records clearly identified | Open |
 | AUD-007 | Dataset reset | No stale map layers or records | Open |
