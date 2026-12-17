@@ -153,6 +153,42 @@ footer{margin:18px 0 4px;padding-top:10px;border-top:1px solid var(--border)}
 
   <div id="uploadSection">
     <div class="section">1. Load a dataset</div>
+
+<details class="note small" style="margin:8px 0">
+  <summary>
+    <strong>Data privacy and internet requirements</strong>
+  </summary>
+
+  <p>
+    Uploaded CSV files are processed locally in your browser.
+    Trait MMAP does not intentionally transmit uploaded
+    specimen records to a remote processing server.
+  </p>
+
+  <p>
+    External software libraries, basemaps, geographic searches,
+    and ecoregion overlays require internet connectivity.
+    External providers may receive standard web request
+    information, geographic search terms, tile coordinates,
+    or map viewing bounds.
+  </p>
+
+  <p>
+    Map requests may indirectly reveal geographic areas
+    associated with uploaded records. Users should
+    evaluate applicable data restrictions before using
+    sensitive or unpublished locality information.
+  </p>
+
+  <p>
+    <a href="https://github.com/scspeck/TRAIT_MMAP#data-and-privacy"
+       target="_blank"
+       rel="noopener noreferrer">
+      Learn more about data handling and privacy.
+    </a>
+  </p>
+</details>
+
     <input id="csvFile" type="file" accept=".csv,text/csv">
     <button id="loadExample" class="secondary">Load example dataset</button>
     <div id="fileNote" class="small" style="margin-top:6px">No dataset loaded.</div>
@@ -269,6 +305,7 @@ footer{margin:18px 0 4px;padding-top:10px;border-top:1px solid var(--border)}
     <button id="replaceDataset" class="danger">Load a different dataset</button>
 
     <div id="statusBanner" class="note small good"></div>
+    <div id="serviceStatus" class="note small hidden" role="status" aria-live="polite"></div>
     <div id="performanceReadout" class="note small" style="margin-top:8px;">
       <strong>Performance:</strong> waiting for map build/filter…
     </div>
@@ -381,6 +418,28 @@ const satellite = L.tileLayer(
   { maxZoom: 19, attribution: "Tiles &copy; Esri" }
 );
 
+function monitorBasemap(layer, name) {
+  layer.on("tileerror", () => {
+    setServiceWarning(
+      "basemap",
+      `${name} map tiles could not be loaded. ` +
+      "Try another basemap or check your internet connection."
+    );
+  });
+
+  layer.on("loading", () => {
+    setServiceWarning("basemap", "");
+  });
+}
+
+monitorBasemap(street, "Street");
+monitorBasemap(topo, "Topographic");
+monitorBasemap(satellite, "Satellite");
+
+map.on("baselayerchange", () => {
+  setServiceWarning("basemap", "");
+});
+
 const layerControl = L.control.layers(
   { "Street": street, "Topographic": topo, "Satellite": satellite },
   {},
@@ -480,6 +539,7 @@ async function refreshEcoregions() {
 
   if (ecoregionRequestController) ecoregionRequestController.abort();
   ecoregionRequestController = new AbortController();
+  const controller = ecoregionRequestController;
 
   const b = map.getBounds();
   const envelope = [
@@ -505,11 +565,16 @@ async function refreshEcoregions() {
   try {
     const response = await fetch(
       `${ECOREGION_SERVICE}/query?${params.toString()}`,
-      { signal: ecoregionRequestController.signal }
+      { signal: controller.signal }
     );
 
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const data = await response.json();
+    if (
+  controller !== ecoregionRequestController ||
+  controller.signal.aborted ||
+  !map.hasLayer(ecoregionGroup)
+) return;
 
     if (data.error) throw new Error(data.error.message || "Ecoregion service error");
 
@@ -533,12 +598,30 @@ async function refreshEcoregions() {
     });
 
     geo.eachLayer(layer => ecoregionGroup.addLayer(layer));
-  } catch (error) {
-    if (error.name !== "AbortError") {
-      console.warn("Trait MMAP: ecoregion overlay request failed.", error);
-    }
-  }
+    setServiceWarning("ecoregions", "");
+  
+} catch (error) {
+  if (
+    error.name === "AbortError" ||
+    controller !== ecoregionRequestController ||
+    controller.signal.aborted ||
+    !map.hasLayer(ecoregionGroup)
+  ) return;
+
+  ecoregionGroup.clearLayers();
+
+  setServiceWarning(
+    "ecoregions",
+    "Ecoregion boundaries could not be loaded. " +
+    "Specimen filtering, selection, and export remain available."
+  );
+
+  console.warn(
+    "Trait MMAP: ecoregion overlay request failed.",
+    error
+  );
 }
+
 
 function scheduleEcoregionRefresh() {
   if (!map.hasLayer(ecoregionGroup)) return;
@@ -558,6 +641,10 @@ map.on("overlayremove", e => {
   if (e.layer === ecoregionGroup) {
     if (ecoregionRequestController) ecoregionRequestController.abort();
     ecoregionGroup.clearLayers();
+    clearTimeout(ecoregionRefreshTimer);
+ecoregionRefreshTimer = null;
+
+setServiceWarning("ecoregions", "");
 
     // Defensive cleanup: the pane itself never receives pointer events, so
     // specimen selection remains available immediately after toggling off.
@@ -749,6 +836,27 @@ function safeFileStem(name) {
     .replace(/\.[^.]+$/, "")
     .replace(/[^a-zA-Z0-9_-]+/g, "_")
     .replace(/^_+|_+$/g, "") || "trait_mmap_dataset";
+}
+
+const serviceWarnings = new Map();
+
+function setServiceWarning(service, message) {
+  if (message) {
+    serviceWarnings.set(service, message);
+  } else {
+    serviceWarnings.delete(service);
+  }
+
+  const el = $("serviceStatus");
+
+  el.textContent = Array.from(
+    serviceWarnings.values()
+  ).join(" ");
+
+  el.classList.toggle(
+    "hidden",
+    serviceWarnings.size === 0
+  );
 }
 
 function showStatus(text, kind="good") {

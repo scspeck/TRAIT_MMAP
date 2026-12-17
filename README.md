@@ -47,10 +47,52 @@ It is an exploratory and subsetting environment rather than a replacement for R,
 
 ## Data and privacy
 
-Core uploaded-data processing occurs in the user's browser. Trait MMAP does not require users to upload their research CSV to a Trait MMAP server. Optional external map/reference services may still receive ordinary web requests needed to provide basemaps or contextual layers.
+### Local data processing
 
-Researchers remain responsible for appropriate handling of sensitive locality data, restricted specimen information, and source-database licensing or attribution requirements.
+Trait MMAP performs core research-data processing within the user's web browser. Uploaded CSV files are read locally, and field mapping, filtering, spatial selection, visualization, and export are performed client-side.
 
+Trait MMAP does not require a user account or the submission of uploaded CSV files to a dedicated Trait MMAP processing server.
+
+### External services
+
+Trait MMAP relies on externally hosted software dependencies and geographic reference services.
+
+| Service | Purpose | Information associated with requests |
+|---|---|---|
+| UNPKG | Software dependencies | Software asset requests |
+| CDNJS | Software dependencies | Software asset requests |
+| OpenStreetMap | Street basemap | Map tile coordinates |
+| OpenTopoMap | Topographic basemap | Map tile coordinates |
+| Esri World Imagery | Satellite basemap | Map tile coordinates |
+| Geographic search provider | Place-name searches | User-entered geographic search terms |
+| UNEP-WCMC | Terrestrial ecoregion overlay | Geographic bounds of the current map view |
+| GitHub Pages | Application and bundled example hosting | Website and application asset requests |
+
+External providers may also receive standard web request information, including IP addresses and browser-related metadata, according to their respective policies.
+
+### Sensitive biodiversity data
+
+Although uploaded research records are processed locally, external geographic requests may indirectly reveal geographic areas associated with those records.
+
+Users should evaluate institutional requirements, data-sharing agreements, conservation restrictions, and source-database licensing before using sensitive or unpublished locality information.
+
+Client-side processing should not be interpreted as a guarantee of confidentiality or complete network isolation.
+
+### Internet connectivity and service availability
+
+The current release requires internet connectivity to load externally hosted software dependencies and geographic services.
+
+Following successful application initialization, interruptions to optional geographic services should not prevent core filtering, spatial selection, or data export.
+
+External services may become unavailable, impose usage restrictions, or change independently of Trait MMAP. Version-pinned software dependencies reduce unintended software changes but do not guarantee permanent availability.
+
+Trait MMAP v1.0.0 is not designed as a fully offline application.
+
+### Data persistence
+
+Uploaded research data and application settings are maintained in browser-session memory. Researchers should export their results before refreshing or closing the application.
+
+Users remain responsible for appropriate storage, protection, and subsequent use of downloaded datasets.
 ## Documentation
 
 - [User guide](docs/USER_GUIDE.md)
@@ -72,7 +114,7 @@ MIT License. See `LICENSE`.
 ## External software dependencies
 Trait MMAP v1.0.0 uses the following version-pinned external JavaScript and CSS dependencies.
 Dendency                     Software Version        Purpose
-Leaflet                         1.9.4                Interactive geographic visualization
+Leaflet                      1.9.4                Interactive geographic visualization
 Leaflet MarkerCluster        1.5.3                   Spatial marker clustering
 Leaflet Heat                 0.2.0                   Heatmap visualization
 Leaflet Fullscreen           3.0.2                   Fullscreen map functionality
