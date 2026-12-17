@@ -11,7 +11,7 @@ Baseline: index.html blob `9bfe158d996eeb7eeeebb13279026be2249e1123`. Static rev
 | AUD-005 | Export field collisions | Original attributes preserved in CSV and GeoJSON | Resolved - core browser validation passed correctly; final regression verification still pending. |
 | AUD-006 | Persistent selection | Hidden selected records clearly identified | Resolved - validated closed 17 Dec 2026 |
 | AUD-007 | Dataset reset | No stale map layers or records | Resolved - validated and closed 17 Dec 2026 |
-| AUD-008 | Debounced filtering | Immediate export matches current filters | Open |
+| AUD-008 | Debounced filtering | Immediate export matches current filters | Resolved - validated and closed 17 Dec 2026 |
 | AUD-009 | Unpinned geocoder | Compatible version pinned | Open |
 | AUD-010 | External services | Availability and privacy limitations documented | Open |
 | AUD-011 | CSV parse warnings | Malformed rows and duplicate headers handled explicitly | Open |
@@ -31,4 +31,6 @@ AUD-006 — Persistent spatial selection
 Status, 17 Dec 2026, finding, resolution, design rationale, validation, and remaining dependencies.
 AUD-007 — Dataset reset and state isolation
 Status, 17 Dec 2026, finding, resolution, design rationale, validation, and remaining dependencies.
+AUD-008 - Debounced filtering and export synchronization
+States: Resolved & validated, 17 Dec 2026, Finding: Debounced filtering introduced a potential issue with synchronization where exports and map operations could use outdated filtered records before the pending filter changes were evaluated. Resolution: Implemented a centralized "flushPendingFilterRender() function, Preserved debounced filtering for interactive performance, Synchronized all four CSV and GeoJSON export operations with current filter settings, Synchronized the zoom to filtered operation, Prevendent cases where redundant scheduled filter calculations ocurred. Design Rationale: Exported records need to correctly reflect user defined filtering criteria regardless of the timing of the user interactino. Validation: 12 additional automated regression test were introduced. All 42 regression tests and controlled browser validation checks passed, including immediate exports, active selection filtering criteria, timer cancellation, map extent synchronization, and dtaset replacements. No Remaining Dependencies for thi s audit.
 Append AUD-008 through AUD-012 here as they are addressed.
