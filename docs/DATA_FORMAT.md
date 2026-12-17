@@ -38,3 +38,8 @@ Scientific name, family, genus, species, country, state/province, county, locali
 **Text:** free-form values such as remarks or locality descriptions.
 
 Trait MMAP preserves source values for export.
+
+## Export integrity and spreadsheet interpretation
+CSV exports preserve validated source column names,
+column order, and parsed attribute values. Trait MMAP does not automatically escape or modify values that spreadsheet applications might interpret as formulas. This is an intentional design decision to preserve scientific data integrity. Exported CSV files should be treated as data rather than trusted executable spreadsheet content. Spreadsheet applications may independently modify the interpretation of identifiers, dates, numeric values, and formula-like text. Such behavior occurs outside Trait MMAP.
+Users are responsible for selecting appropriate import settings and evaluating the trustworthiness of their source datasets.
