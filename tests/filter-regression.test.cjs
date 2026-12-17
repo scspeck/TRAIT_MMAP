@@ -172,3 +172,316 @@ test('AUD-003: out-of-bounds coordinates are rejected', () => {
   assert.equal(ctx.parseCoordinate('-180.1', 'lon'), null);
   assert.equal(ctx.parseCoordinate('39.1', 'invalid'), null);
 });
+
+// ============================================================
+// AUD-005: Non-destructive dataset exports
+// ============================================================
+
+function exportFixture() {
+  const rows = [
+    {
+      specimen_id: 'T001',
+      latitude: '39.100',
+      longitude: '-96.500',
+      mass: '25 g',
+      trait_mmap_year: '1995',
+      trait_mmap_selected: 'original_A'
+    },
+    {
+      specimen_id: 'T002',
+      latitude: '39.200',
+      longitude: '-96.600',
+      mass: '20-30 g',
+      trait_mmap_year: '1996',
+      trait_mmap_selected: 'original_B'
+    },
+    {
+      specimen_id: 'T003',
+      latitude: '39.300',
+      longitude: '-96.700',
+      mass: '12 ± 2',
+      trait_mmap_year: '1997',
+      trait_mmap_selected: 'original_C'
+    }
+  ];
+
+  const records = [
+    { rowIndex: 0, lat: 39.1, lon: -96.5, year: 2020 },
+    { rowIndex: 1, lat: 39.2, lon: -96.6, year: 2021 },
+    { rowIndex: 2, lat: 39.3, lon: -96.7, year: 2022 }
+  ];
+
+  const state = {
+    rows,
+    records,
+    fileName: 'validation.csv',
+    selected: new Set([1]),
+    visible: new Set([0, 1, 2]),
+    recordByRowIndex: new Map(
+      records.map(r => [r.rowIndex, r])
+    )
+  };
+
+  let csvResult;
+  let geoJSONResult;
+
+  const ctx = vm.createContext({
+    state,
+
+    csvDownload: (data, filename) => {
+      csvResult = {
+        rows: JSON.parse(JSON.stringify(data)),
+        filename
+      };
+    },
+
+    safeFileStem: name => name.replace(/\.[^.]+$/, ''),
+
+    activeFilterDescriptions: () => ['Validation filter'],
+
+    Blob: class {
+      constructor(parts) {
+        geoJSONResult = JSON.parse(parts.join(''));
+      }
+    },
+
+    URL: {
+      createObjectURL: () => 'blob:validation',
+      revokeObjectURL: () => {}
+    },
+
+    document: {
+      createElement: () => ({
+        click: () => {},
+        remove: () => {}
+      }),
+
+      body: {
+        appendChild: () => {}
+      }
+    },
+
+    setTimeout: () => {}
+  });
+
+  vm.runInContext(
+    extract('exportRows', 'downloadFilteredGeoJSON'),
+    ctx
+  );
+
+  return {
+    ctx,
+    rows,
+    state,
+    csv: () => csvResult,
+    geoJSON: () => geoJSONResult
+  };
+}
+
+
+// Test 1: CSV preserves all original attributes
+
+test('AUD-005: CSV preserves original attributes', () => {
+  const f = exportFixture();
+
+  f.ctx.exportRows(
+    f.state.visible,
+    'trait_mmap_filtered'
+  );
+
+  assert.deepEqual(f.csv().rows, f.rows);
+});
+
+
+// Test 2: CSV exports only requested records
+
+test('AUD-005: CSV exports only selected records', () => {
+  const f = exportFixture();
+
+  f.ctx.exportRows(
+    f.state.selected,
+    'trait_mmap_selected'
+  );
+
+  assert.equal(f.csv().rows.length, 1);
+  assert.deepEqual(f.csv().rows[0], f.rows[1]);
+});
+
+
+// Test 3: GeoJSON preserves original attributes
+
+test('AUD-005: GeoJSON preserves original properties', () => {
+  const f = exportFixture();
+
+  f.ctx.geoJSONDownload(
+    f.state.visible,
+    'trait_mmap_filtered'
+  );
+
+  const result = f.geoJSON();
+
+  assert.equal(result.features.length, 3);
+
+  assert.deepEqual(
+    result.features.map(feature => feature.properties),
+    f.rows
+  );
+});
+
+
+// Test 4: GeoJSON geometry and collection metadata
+
+test('AUD-005: GeoJSON retains geometry and collection metadata', () => {
+  const f = exportFixture();
+
+  f.ctx.geoJSONDownload(
+    f.state.selected,
+    'trait_mmap_selected'
+  );
+
+  const result = f.geoJSON();
+
+  assert.equal(result.type, 'FeatureCollection');
+  assert.equal(result.features.length, 1);
+
+  assert.deepEqual(result.features[0].geometry, {
+    type: 'Point',
+    coordinates: [-96.6, 39.2]
+  });
+
+  assert.deepEqual(
+    result.features[0].properties,
+    f.rows[1]
+  );
+
+  assert.equal(result.trait_mmap.original_rows, 3);
+  assert.equal(result.trait_mmap.mappable_rows, 3);
+  assert.equal(result.trait_mmap.exported_records, 1);
+  assert.equal(result.trait_mmap.source_file, 'validation.csv');
+
+  assert.deepEqual(
+    result.trait_mmap.filters,
+    ['Validation filter']
+  );
+});
+
+
+// Test 5: Exporting does not modify source records
+
+test('AUD-005: exports do not mutate source records', () => {
+  const f = exportFixture();
+
+  const original = JSON.stringify(f.rows);
+
+  f.ctx.exportRows(
+    f.state.visible,
+    'trait_mmap_filtered'
+  );
+
+  f.ctx.geoJSONDownload(
+    f.state.visible,
+    'trait_mmap_filtered'
+  );
+
+  f.ctx.exportRows(
+    f.state.selected,
+    'trait_mmap_selected'
+  );
+
+  f.ctx.geoJSONDownload(
+    f.state.selected,
+    'trait_mmap_selected'
+  );
+
+  assert.equal(JSON.stringify(f.rows), original);
+});
+
+// ============================================================
+// AUD-006: Persistent spatial selection
+// ============================================================
+
+function selectionFixture() {
+  const state = {
+    selected: new Set([0, 1, 2, 3]),
+    visible: new Set([0, 2, 4])
+  };
+
+  const ctx = vm.createContext({ state });
+
+  vm.runInContext(
+    extract('getActiveSelection', 'updateSelectionCount'),
+    ctx
+  );
+
+  return {
+    state,
+    active: () => Array.from(ctx.getActiveSelection())
+  };
+}
+
+
+// Test 1: Only selected records matching filters are active.
+
+test('AUD-006: selection respects active filters', () => {
+  const f = selectionFixture();
+
+  assert.deepEqual(f.active(), [0, 2]);
+});
+
+
+// Test 2: Filtering does not destroy the stored selection.
+
+test('AUD-006: stored selection persists after filtering', () => {
+  const f = selectionFixture();
+
+  f.active();
+
+  assert.deepEqual(
+    Array.from(f.state.selected),
+    [0, 1, 2, 3]
+  );
+});
+
+
+// Test 3: Removing filters restores selected records.
+
+test('AUD-006: relaxing filters restores active selection', () => {
+  const f = selectionFixture();
+
+  f.state.visible = new Set([0, 1, 2, 3, 4]);
+
+  assert.deepEqual(f.active(), [0, 1, 2, 3]);
+});
+
+
+// Test 4: No selected records match current filters.
+
+test('AUD-006: entirely excluded selection returns no records', () => {
+  const f = selectionFixture();
+
+  f.state.visible = new Set([4, 5]);
+
+  assert.deepEqual(f.active(), []);
+});
+
+
+// Test 5: Clearing the selection removes all active records.
+
+test('AUD-006: clearing selection removes stored records', () => {
+  const f = selectionFixture();
+
+  f.state.selected.clear();
+
+  assert.deepEqual(f.active(), []);
+});
+
+
+// Test 6: Visible but unselected records are excluded.
+
+test('AUD-006: unselected visible records are not exported', () => {
+  const f = selectionFixture();
+
+  f.state.visible = new Set([0, 4, 5, 6]);
+
+  assert.deepEqual(f.active(), [0]);
+});
