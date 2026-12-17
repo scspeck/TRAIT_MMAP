@@ -139,6 +139,137 @@ footer{margin:18px 0 4px;padding-top:10px;border-top:1px solid var(--border)}
 
     .filter-summary{background:#f5f7f8;border:1px solid #dde3e6;border-radius:6px;padding:7px;line-height:1.45;overflow-wrap:anywhere}
     .traitmmap-coordinates{background:rgba(255,255,255,.92);padding:3px 6px;border-radius:4px;box-shadow:0 1px 4px rgba(0,0,0,.18);font-size:.70rem}
+    /* Exploration sidebar layout */
+
+aside.exploring .subtitle{
+  display:none;
+}
+
+.explore-summary .stats{
+  margin:8px 0;
+}
+
+.explore-summary .section{
+  margin-top:8px;
+}
+
+.explore-scroll{
+  min-width:0;
+}
+
+.explore-export{
+  border-top:1px solid var(--border);
+  padding-top:10px;
+  margin-top:10px;
+  background:var(--panel);
+}
+
+.explore-export .section{
+  margin-top:0;
+}
+
+/* Collapsible sidebar sections */
+
+.panel-group{
+  border:1px solid var(--border);
+  border-radius:6px;
+  margin:8px 0;
+  background:#fff;
+}
+
+.panel-group > summary{
+  padding:10px;
+  font-size:.82rem;
+  font-weight:700;
+  cursor:pointer;
+  color:#405058;
+  border-radius:6px;
+}
+
+.panel-group > summary:hover{
+  background:var(--soft);
+}
+
+.panel-group[open] > summary{
+  border-bottom:1px solid var(--border);
+  border-radius:6px 6px 0 0;
+  background:var(--soft);
+}
+
+.panel-content{
+  padding:9px;
+}
+
+/* Consolidated export controls */
+
+.export-options{
+  border:0;
+  padding:0;
+  margin:6px 0;
+  min-width:0;
+}
+
+.export-options legend{
+  font-size:.75rem;
+  font-weight:700;
+  color:var(--muted);
+  padding:0;
+}
+
+.export-options label{
+  display:flex;
+  align-items:center;
+  gap:6px;
+  margin:6px 0;
+  font-weight:normal;
+}
+
+.export-options input[type=radio]{
+  width:auto;
+  margin:0;
+}
+
+.export-format{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:7px;
+}
+
+/* Persistent desktop summary and export controls */
+
+@media (min-width:861px) and (min-height:760px){
+
+  aside.exploring{
+    display:flex;
+    flex-direction:column;
+    overflow:auto;
+  }
+
+  aside.exploring #exploreSection{
+    display:flex;
+    flex-direction:column;
+    flex:1;
+    min-height:0;
+  }
+
+  .explore-summary,
+  .explore-export{
+    flex-shrink:0;
+  }
+
+  .explore-scroll{
+    flex:1;
+    min-height:0;
+    overflow-y:auto;
+    padding-right:6px;
+  }
+
+  aside.exploring footer{
+    flex-shrink:0;
+    margin-top:10px;
+  }
+
+}
 </style>
 </head>
 <body>
@@ -223,113 +354,354 @@ footer{margin:18px 0 4px;padding-top:10px;border-top:1px solid var(--border)}
 
     <button id="startExploring" class="primary">Build interactive map</button>
   </div>
+<div id="exploreSection" class="hidden">
 
-  <div id="exploreSection" class="hidden">
+  <!-- Persistent dataset summary -->
+
+  <div class="explore-summary">
+
     <div class="section">Dataset summary</div>
+
     <div class="stats">
-      <div class="stat"><strong id="nRows">—</strong><span>input rows</span></div>
-      <div class="stat"><strong id="nMappable">—</strong><span>mappable records</span></div>
-      <div class="stat"><strong id="nVisible">—</strong><span>visible records</span></div>
-      <div class="stat"><strong id="nSelected">0</strong><span>selected &amp; filtered</span></div>
+      <div class="stat">
+        <strong id="nRows">—</strong>
+        <span>input rows</span>
+      </div>
+
+      <div class="stat">
+        <strong id="nMappable">—</strong>
+        <span>mappable records</span>
+      </div>
+
+      <div class="stat">
+        <strong id="nVisible">—</strong>
+        <span>visible records</span>
+      </div>
+
+      <div class="stat">
+        <strong id="nSelected">0</strong>
+        <span>selected &amp; filtered</span>
+      </div>
     </div>
+
     <div id="selectionNote" class="small"></div>
-    <div id="validationNote" class="note small"></div>
 
-    <div class="section">Core filters</div>
-    <div class="small">Mapped taxonomic and geographic fields support one or more exact-match values. Values selected within one filter are combined with OR; different filters are combined with AND.</div>
-    <div id="coreFilters"></div>
+  </div>
 
-    <div class="section">Time</div>
-    <div id="yearFilterBlock" class="hidden">
-      <label>Collection year</label>
-      <div class="range-row">
-        <input id="yearMin" type="number" placeholder="Minimum year">
-        <input id="yearMax" type="number" placeholder="Maximum year">
-      </div>
-      <label class="check-inline"><input id="includeUnknownYear" type="checkbox" checked> Include records with unknown year</label>
-    </div>
+  <!-- Independently scrollable controls -->
 
-    <div class="section">Trait filters</div>
-    <div id="traitFilters"></div>
-    <div id="traitFiltersEmpty" class="small">No trait fields were selected.</div>
-
-    <div class="section">Trait visualization</div>
-    <div class="visual-row">
-      <div>
-        <label for="colorBy">Color by</label>
-        <select id="colorBy"><option value="">None</option></select>
-      </div>
-      <div>
-        <label for="sizeBy">Size by</label>
-        <select id="sizeBy"><option value="">None</option></select>
-      </div>
-    </div>
-    <div class="small" style="margin-top:5px">
-      “Color by” is intended for categorical traits; “Size by” is intended for numeric traits.
-    </div>
-    <div class="section">Map display</div>
-    <label class="check-inline"><input id="clusterToggle" type="checkbox" checked> Cluster records</label>
-    <label class="check-inline"><input id="heatToggle" type="checkbox"> Record density heatmap</label>
-    <button id="zoomFiltered" class="secondary">Zoom to filtered records</button>
-    <div class="small">Record density reflects mapped records, not organism abundance.</div>
+  <div class="explore-scroll">
 
     <div class="section">Active filters</div>
-    <button id="clearFilters" class="secondary" type="button">Clear filters</button>
-    <div id="activeFilterSummary" class="small filter-summary" style="margin-top:7px">No active filters.</div>
 
-    <div class="section">Spatial selection</div>
-    <div class="small">
-      Left-click a point to inspect it. Right-click a point to add/remove it from the selection.
-      Use the rectangle or polygon tools on the map to select all currently visible records inside an area.
-    </div>
-    <div class="two">
-      <button id="clearSelection" class="secondary">Clear selection</button>
-      <button id="clearPolygon" class="secondary">Clear drawn area</button>
-    </div>
+    <button id="clearFilters"
+            class="secondary"
+            type="button">
+      Clear filters
+    </button>
 
-    <div class="section">Export</div>
-    <div class="small">
-  CSV and GeoJSON exports preserve source column names
-  and parsed attribute values. GeoJSON also includes
-  point geometry and export metadata.
-</div>
-
-<details class="note small" style="margin:8px 0;">
-  <summary>
-    <strong>CSV and spreadsheet safety</strong>
-  </summary>
-  <p>
-    CSV exports preserve source values without
-    neutralizing potential spreadsheet formulas.
-    Spreadsheet applications may interpret some
-    values as formulas or automatically convert
-    identifiers, dates, and numeric values.
-  </p>
-  <p>
-    Exercise caution with data from untrusted sources.
-    Inspect CSV files using a text editor or import
-    them using tools that treat fields as data rather
-    than executable formulas.
-  </p>
-</details>
-    <div class="two">
-      <button id="downloadFiltered" class="primary">Filtered CSV</button>
-      <button id="downloadFilteredGeoJSON" class="secondary">Filtered GeoJSON</button>
-    </div>
-    <div class="two">
-      <button id="downloadSelected" class="secondary">Selected CSV</button>
-      <button id="downloadSelectedGeoJSON" class="secondary">Selected GeoJSON</button>
+    <div id="activeFilterSummary"
+         class="small filter-summary"
+         style="margin-top:7px">
+      No active filters.
     </div>
 
-    <div class="section">Dataset controls</div>
-    <button id="remapDataset" class="secondary">Change field mappings / traits</button>
-    <button id="replaceDataset" class="danger">Load a different dataset</button>
+    <!-- Core filters -->
 
-    <div id="statusBanner" class="note small good"></div>
-    <div id="performanceReadout" class="note small" style="margin-top:8px;">
-      <strong>Performance:</strong> waiting for map build/filter…
-    </div>
+    <details class="panel-group">
+      <summary>Core filters</summary>
+
+      <div class="panel-content">
+
+        <div class="small">
+          Mapped taxonomic and geographic fields
+          support one or more exact-match values.
+          Values selected within one filter are
+          combined with OR; different filters are
+          combined with AND.
+        </div>
+
+        <div id="coreFilters"></div>
+
+      </div>
+    </details>
+
+    <!-- Temporal filters -->
+
+    <details class="panel-group">
+      <summary>Collection year</summary>
+
+      <div class="panel-content">
+
+        <div id="yearFilterBlock" class="hidden">
+
+          <label>Collection year</label>
+
+          <div class="range-row">
+            <input id="yearMin"
+                   type="number"
+                   placeholder="Minimum year">
+
+            <input id="yearMax"
+                   type="number"
+                   placeholder="Maximum year">
+          </div>
+
+          <label class="check-inline">
+            <input id="includeUnknownYear"
+                   type="checkbox"
+                   checked>
+            Include records with unknown year
+          </label>
+
+        </div>
+
+      </div>
+    </details>
+
+    <!-- Trait filters -->
+
+    <details class="panel-group" open>
+      <summary>Trait filters</summary>
+
+      <div class="panel-content">
+
+        <div id="traitFilters"></div>
+
+        <div id="traitFiltersEmpty" class="small">
+          No trait fields were selected.
+        </div>
+
+      </div>
+    </details>
+
+    <!-- Map visualization -->
+
+    <details class="panel-group">
+      <summary>Map visualization</summary>
+
+      <div class="panel-content">
+
+        <div class="visual-row">
+
+          <div>
+            <label for="colorBy">Color by</label>
+
+            <select id="colorBy">
+              <option value="">None</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="sizeBy">Size by</label>
+
+            <select id="sizeBy">
+              <option value="">None</option>
+            </select>
+          </div>
+
+        </div>
+
+        <div class="small" style="margin-top:5px">
+          “Color by” is intended for categorical
+          traits; “Size by” is intended for
+          numeric traits.
+        </div>
+
+        <div class="section">Map display</div>
+
+        <label class="check-inline">
+          <input id="clusterToggle"
+                 type="checkbox"
+                 checked>
+          Cluster records
+        </label>
+
+        <label class="check-inline">
+          <input id="heatToggle" type="checkbox">
+          Record density heatmap
+        </label>
+
+        <button id="zoomFiltered" class="secondary">
+          Zoom to filtered records
+        </button>
+
+        <div class="small">
+          Record density reflects mapped records,
+          not organism abundance.
+        </div>
+
+      </div>
+    </details>
+
+    <!-- Spatial selection -->
+
+    <details class="panel-group">
+      <summary>Spatial selection</summary>
+
+      <div class="panel-content">
+
+        <div class="small">
+          Left-click a point to inspect it.
+          Right-click a point to add/remove it
+          from the selection. Use the rectangle
+          or polygon tools on the map to select
+          all currently visible records inside
+          an area.
+        </div>
+
+        <div class="two">
+
+          <button id="clearSelection"
+                  class="secondary">
+            Clear selection
+          </button>
+
+          <button id="clearPolygon"
+                  class="secondary">
+            Clear drawn area
+          </button>
+
+        </div>
+
+      </div>
+    </details>
+
+    <!-- Dataset settings and diagnostics -->
+
+    <details class="panel-group">
+      <summary>Dataset settings</summary>
+
+      <div class="panel-content">
+
+        <button id="remapDataset" class="secondary">
+          Change field mappings / traits
+        </button>
+
+        <button id="replaceDataset" class="danger">
+          Load a different dataset
+        </button>
+
+        <div id="validationNote" class="note small"></div>
+
+        <div id="statusBanner" class="note small good"></div>
+
+        <div id="performanceReadout"
+             class="note small"
+             style="margin-top:8px">
+          <strong>Performance:</strong>
+          waiting for map build/filter…
+        </div>
+
+      </div>
+    </details>
+
+    <!-- Export information and safety -->
+
+    <details class="panel-group">
+      <summary>Export information and CSV safety</summary>
+
+      <div class="panel-content small">
+
+        <p>
+          CSV and GeoJSON exports preserve source
+          column names and parsed attribute values.
+          GeoJSON also includes point geometry
+          and export metadata.
+        </p>
+
+        <p>
+          CSV exports preserve source values without
+          neutralizing potential spreadsheet formulas.
+          Spreadsheet applications may interpret some
+          values as formulas or automatically convert
+          identifiers, dates, and numeric values.
+        </p>
+
+        <p>
+          Exercise caution with data from untrusted
+          sources. Inspect CSV files using a text
+          editor or import them using tools that
+          treat fields as data rather than executable
+          formulas.
+        </p>
+
+      </div>
+    </details>
+
   </div>
+
+  <!-- Persistent export controls -->
+
+  <div class="explore-export">
+
+    <div class="section">Export records</div>
+
+    <fieldset class="export-options">
+
+      <legend>Records to export</legend>
+
+      <label>
+        <input type="radio"
+               id="exportFilteredScope"
+               name="exportScope"
+               value="filtered"
+               checked>
+        All filtered records
+      </label>
+
+      <label>
+        <input type="radio"
+               id="exportSelectedScope"
+               name="exportScope"
+               value="selected">
+        Selected &amp; filtered records
+      </label>
+
+    </fieldset>
+
+    <fieldset class="export-options">
+
+      <legend>File format</legend>
+
+      <div class="export-format">
+
+        <label>
+          <input type="radio"
+                 id="exportCsvFormat"
+                 name="exportFormat"
+                 value="csv"
+                 checked>
+          CSV
+        </label>
+
+        <label>
+          <input type="radio"
+                 id="exportGeoJsonFormat"
+                 name="exportFormat"
+                 value="geojson">
+          GeoJSON
+        </label>
+
+      </div>
+
+    </fieldset>
+
+    <button id="downloadRecords"
+            class="primary"
+            type="button">
+      Download records
+    </button>
+
+    <div class="small" style="margin-top:6px">
+      CSV values may be interpreted as formulas
+      or converted by spreadsheet applications.
+      See Export information and CSV safety.
+    </div>
+
+  </div>
+
+</div>
 <div id="serviceStatus"
      class="note small hidden"
      role="status"
@@ -921,8 +1293,30 @@ function showStatus(text, kind="good") {
 }
 
 function setStage(stage) {
-  $("mappingSection").classList.toggle("hidden", stage === "upload");
-  $("exploreSection").classList.toggle("hidden", stage !== "explore");
+
+  const exploring = stage === "explore";
+
+  $("uploadSection").classList.toggle(
+    "hidden", exploring
+  );
+
+  $("mappingSection").classList.toggle(
+    "hidden", stage !== "mapping"
+  );
+
+  $("exploreSection").classList.toggle(
+    "hidden", !exploring
+  );
+
+  document.querySelector("aside").classList.toggle(
+    "exploring", exploring
+  );
+
+  if (!exploring) {
+    $("exportFilteredScope").checked = true;
+    $("exportCsvFormat").checked = true;
+  }
+
 }
 
 // ---------------------------------------------------------------------------
@@ -2591,8 +2985,7 @@ function replaceDataset() {
   $("csvFile").value = "";
   $("fileNote").textContent = "No dataset loaded.";
 
-  $("mappingSection").classList.add("hidden");
-  $("exploreSection").classList.add("hidden");
+  setStage("upload");
 
   map.setView([39, -98], 4);
 
@@ -2704,10 +3097,30 @@ $("clusterToggle").addEventListener("change", renderMapOnly);
 $("heatToggle").addEventListener("change", renderMapOnly);
 map.on("moveend zoomend", () => scheduleViewportRender());
 $("zoomFiltered").addEventListener("click", zoomToFiltered);
-$("downloadFilteredGeoJSON").addEventListener("click", downloadFilteredGeoJSON);
-$("downloadSelectedGeoJSON").addEventListener("click", downloadSelectedGeoJSON);
-$("downloadFiltered").addEventListener("click", downloadFiltered);
-$("downloadSelected").addEventListener("click", downloadSelected);
+$("downloadRecords").addEventListener("click", () => {
+
+  const selectedOnly = $("exportSelectedScope").checked;
+  const geoJSON = $("exportGeoJsonFormat").checked;
+
+  if (selectedOnly) {
+
+    if (geoJSON) {
+      downloadSelectedGeoJSON();
+    } else {
+      downloadSelected();
+    }
+
+  } else {
+
+    if (geoJSON) {
+      downloadFilteredGeoJSON();
+    } else {
+      downloadFiltered();
+    }
+
+  }
+
+});
 $("remapDataset").addEventListener("click", remapDataset);
 $("replaceDataset").addEventListener("click", replaceDataset);
 
