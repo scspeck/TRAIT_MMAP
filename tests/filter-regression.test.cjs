@@ -689,3 +689,268 @@ test("AUD-007: repeated resets remain safe", () => {
   assert.equal(f.state.selected.size, 0);
   assert.equal(f.state.recordByRowIndex.size, 0);
 });
+
+// ---------------------------------------------------------------------------
+// AUD-008: Pending filter and export synchronization
+// ---------------------------------------------------------------------------
+
+function synchronizationFixture() {
+  const state = {
+    records: [
+      { rowIndex: 0, lat: 39.1, lon: -96.5 },
+      { rowIndex: 1, lat: 39.2, lon: -96.6 },
+      { rowIndex: 2, lat: 39.3, lon: -96.7 }
+    ],
+    visible: new Set([0, 1, 2]),
+    selected: new Set([0, 1])
+  };
+
+  const timers = new Map();
+  const exports = [];
+  const alerts = [];
+  const zooms = [];
+
+  let nextTimer = 0;
+  let renderCount = 0;
+  let nextVisible = [1, 2];
+
+  const ctx = vm.createContext({
+    state,
+    filterRenderTimer: null,
+
+    setTimeout: (callback, delay) => {
+      const id = ++nextTimer;
+      timers.set(id, { callback, delay });
+      return id;
+    },
+
+    clearTimeout: id => timers.delete(id),
+
+    render: () => {
+      renderCount++;
+      state.visible = new Set(nextVisible);
+    },
+
+    exportRows: (rows, suffix) => {
+      exports.push({
+        format: "csv",
+        rows: Array.from(rows),
+        suffix
+      });
+    },
+
+    geoJSONDownload: (rows, suffix) => {
+      exports.push({
+        format: "geojson",
+        rows: Array.from(rows),
+        suffix
+      });
+    },
+
+    alert: message => alerts.push(message),
+
+    map: {
+      fitBounds: bounds => zooms.push(bounds)
+    },
+
+    L: {
+      latLngBounds: points => ({
+        pad: () => points
+      })
+    }
+  });
+
+  vm.runInContext(
+    extract("scheduleFilterRender", "scheduleViewportRender") +
+    extract("getActiveSelection", "updateSelectionCount") +
+    extract("zoomToFiltered", "renderMapOnly") +
+    extract("downloadFilteredGeoJSON", "beginExploration"),
+    ctx
+  );
+
+  return {
+    state,
+    ctx,
+    timers,
+    exports,
+    alerts,
+    zooms,
+
+    renderCount: () => renderCount,
+
+    setNextVisible: rows => {
+      nextVisible = rows;
+    },
+
+    schedule: () => ctx.scheduleFilterRender(),
+
+    flush: () => ctx.flushPendingFilterRender(),
+
+    runTimers: () => {
+      for (const [id, timer] of [...timers]) {
+        timers.delete(id);
+        timer.callback();
+      }
+    }
+  };
+}
+
+test("AUD-008: filtering remains debounced", () => {
+  const f = synchronizationFixture();
+
+  f.schedule();
+
+  assert.equal(f.renderCount(), 0);
+  assert.equal(f.timers.size, 1);
+  assert.equal([...f.timers.values()][0].delay, 220);
+});
+
+test("AUD-008: repeated filter changes replace pending timer", () => {
+  const f = synchronizationFixture();
+
+  f.schedule();
+  f.schedule();
+  f.schedule();
+
+  assert.equal(f.timers.size, 1);
+  assert.equal(f.renderCount(), 0);
+
+  f.runTimers();
+
+  assert.equal(f.renderCount(), 1);
+  assert.equal(f.ctx.filterRenderTimer, null);
+});
+
+test("AUD-008: pending filters can be flushed immediately", () => {
+  const f = synchronizationFixture();
+
+  f.schedule();
+  f.flush();
+
+  assert.equal(f.renderCount(), 1);
+  assert.equal(f.timers.size, 0);
+  assert.equal(f.ctx.filterRenderTimer, null);
+
+  assert.deepEqual(
+    Array.from(f.state.visible),
+    [1, 2]
+  );
+});
+
+test("AUD-008: flushing settled filters does not render again", () => {
+  const f = synchronizationFixture();
+
+  f.flush();
+
+  assert.equal(f.renderCount(), 0);
+});
+
+test("AUD-008: filtered CSV uses latest filters", () => {
+  const f = synchronizationFixture();
+
+  f.schedule();
+  f.ctx.downloadFiltered();
+
+  assert.equal(f.exports.length, 1);
+  assert.equal(f.exports[0].format, "csv");
+  assert.deepEqual(f.exports[0].rows, [1, 2]);
+  assert.equal(f.timers.size, 0);
+});
+
+test("AUD-008: filtered GeoJSON uses latest filters", () => {
+  const f = synchronizationFixture();
+
+  f.schedule();
+  f.ctx.downloadFilteredGeoJSON();
+
+  assert.equal(f.exports.length, 1);
+  assert.equal(f.exports[0].format, "geojson");
+  assert.deepEqual(f.exports[0].rows, [1, 2]);
+});
+
+test("AUD-008: selected CSV uses latest active selection", () => {
+  const f = synchronizationFixture();
+
+  f.schedule();
+  f.ctx.downloadSelected();
+
+  assert.equal(f.exports.length, 1);
+  assert.equal(f.exports[0].format, "csv");
+  assert.deepEqual(f.exports[0].rows, [1]);
+
+  assert.deepEqual(
+    Array.from(f.state.selected),
+    [0, 1]
+  );
+});
+
+test("AUD-008: selected GeoJSON uses latest active selection", () => {
+  const f = synchronizationFixture();
+
+  f.schedule();
+  f.ctx.downloadSelectedGeoJSON();
+
+  assert.equal(f.exports.length, 1);
+  assert.equal(f.exports[0].format, "geojson");
+  assert.deepEqual(f.exports[0].rows, [1]);
+});
+
+test("AUD-008: newly excluded selections cannot be exported", () => {
+  const f = synchronizationFixture();
+
+  f.setNextVisible([2]);
+  f.schedule();
+
+  f.ctx.downloadSelected();
+  f.ctx.downloadSelectedGeoJSON();
+
+  assert.equal(f.exports.length, 0);
+  assert.equal(f.alerts.length, 2);
+
+  assert.ok(
+    f.alerts.every(message =>
+      message.includes("No selected records match")
+    )
+  );
+});
+
+test("AUD-008: zoom uses latest filtered coordinates", () => {
+  const f = synchronizationFixture();
+
+  f.schedule();
+  f.ctx.zoomToFiltered();
+
+  assert.equal(f.zooms.length, 1);
+
+  assert.deepEqual(
+    JSON.parse(JSON.stringify(f.zooms[0])),
+    [
+      [39.2, -96.6],
+      [39.3, -96.7]
+    ]
+  );
+});
+
+test("AUD-008: immediate export prevents redundant timer render", () => {
+  const f = synchronizationFixture();
+
+  f.schedule();
+  f.ctx.downloadFiltered();
+  f.runTimers();
+
+  assert.equal(f.renderCount(), 1);
+});
+
+test("AUD-008: repeated exports do not recalculate settled filters", () => {
+  const f = synchronizationFixture();
+
+  f.schedule();
+
+  f.ctx.downloadFiltered();
+  f.ctx.downloadFilteredGeoJSON();
+  f.ctx.downloadSelected();
+  f.ctx.downloadSelectedGeoJSON();
+
+  assert.equal(f.renderCount(), 1);
+  assert.equal(f.exports.length, 4);
+});
