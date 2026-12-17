@@ -8,7 +8,7 @@ Baseline: index.html blob `9bfe158d996eeb7eeeebb13279026be2249e1123`. Static rev
 | AUD-002 | Ambiguous numeric parsing | Explicit parsing policy; repeat scientific demonstration | Implemented; tests passed; scientific benchmark discrepancy under review|
 | AUD-003 | Permissive coordinates | Signed decimal degrees and bounds validated | Validated for automated tests, controlled dataset, and MSB mapping counts |
 | AUD-004 | Unknown year exclusion | Checkbox works at full observed year range | Automated tests passed |
-| AUD-005 | Export field collisions | Original attributes preserved in CSV and GeoJSON | Resolved - core browser validation passed correctly; final regression verification still pending. |
+| AUD-005 | Export field collisions | Original attributes preserved in CSV and GeoJSON | Resolved - validated and closed 17 Dec 2026 |
 | AUD-006 | Persistent selection | Hidden selected records clearly identified | Resolved - validated closed 17 Dec 2026 |
 | AUD-007 | Dataset reset | No stale map layers or records | Resolved - validated and closed 17 Dec 2026 |
 | AUD-008 | Debounced filtering | Immediate export matches current filters | Resolved - validated and closed 17 Dec 2026 |
@@ -26,7 +26,7 @@ Do not merge or publish until regression tests, browser validation, and the scie
 
 ## Detailed audit resolutions
 AUD-005 — Export field collisions
-Status, 16 Dec 2026, finding, resolution, design rationale, validation, and remaining dependencies.
+Status: Resolved & validated, 17 Dec 2026, finding: Generated export attributes could conflict with existing source column names, potentially overwriting original scientific data during CSV and GeoJSON export., resolution: Removed automatically generated helper columns from CSV exports,Preserved original source attributes in GeoJSON feature properties, Relocated generated GeoJSON export metadata to the FeatureCollection level, Preserved parsed geographic coordinates separately within GeoJSON geometry, nsured export operations do not mutate underlying source records,  Added five targeted automated regression tests Design rationale, validation: Trait MMAP is intended to support reproducible scientific data exploration and subsetting. Export operations should preserve original research attributes without introducing naming conflicts, undocumented transformations, or unintended modifications. 
 AUD-006 — Persistent spatial selection
 Status, 17 Dec 2026, finding, resolution, design rationale, validation, and remaining dependencies.
 AUD-007 — Dataset reset and state isolation
