@@ -1,7 +1,26 @@
 # Preparing data for Trait MMAP
 
 Trait MMAP accepts CSV files with one header row and one record per subsequent row.
-
+## CSV structure and validation
+Trait MMAP requires a structurally valid, comma-seperated CSV file containing one header record and atleast one data record.
+**Accepted data:**
+* Unique, non-empte column headers.
+* An equal number of fields in every data record.
+* Empty field values representing missing information.
+* Quoted fields containing commas, quotation marks, or line breaks.
+* UTF-8 text and Unicode characters.
+* Numeric-looking identifiers, including identifiers with leading zeros
+* Empty lines between records
+**Rejected data:**
+* Duplicate column headers.
+* Blank colum headers
+* Records containing more or fewer fields than the header.
+* Malformed CSV quatation syntax recorded by the parser.
+* Empty files and files without records.
+Leading and trailing whitespace in column headers is removed before validation. Headers that become identical after whitespace removal are considered duplicates.
+Trait MMAP rejects structurally invalid CSV files rather than silently reparing, truncating, or discarding malformed records. Users should correct the authoritative source file and retry import.
+Missing biological values and invlaid geographic coordinates are distinct from strucutral CSV errors. These values may remain in an otherwise valid dataset, subject to the application's mapping and filtering rules.
+CSV exports preserve validated sopurce column names, column order, and parsed field values. CSV quoting and line endings may be different from the original file. 
 ## Required for mapping
 - latitude in decimal degrees (-90 to 90);
 - longitude in decimal degrees (-180 to 180).

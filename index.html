@@ -837,7 +837,13 @@ function csvDownload(rows, filename) {
     alert("There are no records to download.");
     return;
   }
-  const csv = Papa.unparse(rows, { quotes: true, newline: "\r\n" });
+  const csv = Papa.unparse({ fields: state.headers, data: rows.map(row => state.headers.map(header => row[header]))
+  },
+  {
+    quotes: true,
+    newline: "\r\n"
+  }
+);
   const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
@@ -1042,38 +1048,147 @@ function loadRowsDirect(rows, headers, fileName) {
 // ---------------------------------------------------------------------------
 // CSV parsing and mapping setup
 // ---------------------------------------------------------------------------
-function parseDatasetText(text, fileName) {
-  const parsed = Papa.parse(text, {
-    header: true,
-    skipEmptyLines: "greedy",
-    dynamicTyping: false,
-    transformHeader: h => String(h).trim()
-  });
 
-  if (parsed.errors && parsed.errors.length) {
-    const fatal = parsed.errors.filter(e => e.type === "Quotes" || e.type === "Delimiter");
-    if (fatal.length) {
-      alert("The CSV could not be parsed reliably. Check delimiters and quoted fields.");
-      console.error(parsed.errors);
-      return;
-    }
+function parseValidatedCSV(text) {
+  if (!String(text ?? "").trim()) {
+    return {
+      ok: false,
+      errors: ["The CSV file is empty."]
+    };
   }
 
-  const headers = parsed.meta.fields || [];
-  if (!headers.length || !parsed.data.length) {
-    alert("The CSV does not contain a header row and data rows.");
+  const parsed = Papa.parse(text, {
+    header: false,
+    delimiter: ",",
+    skipEmptyLines: true,
+    dynamicTyping: false
+  });
+
+  const errors = [];
+
+  // Reject all reported structural parsing errors.
+  for (const error of parsed.errors || []) {
+    const location = Number.isInteger(error.row)
+      ? `CSV record ${error.row + 1}: `
+      : "";
+
+    errors.push(
+      location + (error.message || "CSV parsing error.")
+    );
+  }
+
+  if (!parsed.data || parsed.data.length < 2) {
+    errors.push(
+      "The CSV must contain a header and at least one data record."
+    );
+
+    return { ok: false, errors };
+  }
+
+  // Retain the existing header whitespace normalization policy.
+  const headers = parsed.data[0].map(
+    value => String(value).trim()
+  );
+
+  const seenHeaders = new Set();
+
+  // Validate column names before constructing objects.
+  headers.forEach((header, index) => {
+    if (!header) {
+      errors.push(
+        `Column ${index + 1} has a blank header.`
+      );
+      return;
+    }
+
+    if (seenHeaders.has(header)) {
+      errors.push(
+        `Duplicate column header: "${header}".`
+      );
+    }
+
+    seenHeaders.add(header);
+  });
+
+  const dataRows = parsed.data.slice(1);
+
+  // Validate the number of fields in every record.
+  dataRows.forEach((row, index) => {
+    if (row.length !== headers.length) {
+      errors.push(
+        `Data record ${index + 1}: expected ` +
+        `${headers.length} fields but found ${row.length}.`
+      );
+    }
+  });
+
+  if (errors.length) {
+    return { ok: false, errors };
+  }
+
+  // Construct records only after structural validation succeeds.
+  const rows = dataRows.map(row =>
+    Object.fromEntries(
+      headers.map((header, index) => [
+        header,
+        row[index]
+      ])
+    )
+  );
+
+  return {
+    ok: true,
+    headers,
+    rows
+  };
+}
+
+
+function parseDatasetText(text, fileName) {
+  const result = parseValidatedCSV(text);
+
+  if (!result.ok) {
+    const maxDisplayedErrors = 10;
+
+    const displayedErrors = result.errors
+      .slice(0, maxDisplayedErrors)
+      .join("\n");
+
+    const remaining =
+      result.errors.length - maxDisplayedErrors;
+
+    const additionalMessage = remaining > 0
+      ? `\n\n${remaining} additional errors detected.`
+      : "";
+
+    alert(
+      "CSV import rejected.\n\n" +
+      displayedErrors +
+      additionalMessage +
+      "\n\nCorrect the source CSV and try again."
+    );
+
+    console.warn(
+      "Trait MMAP: CSV validation failed.",
+      result.errors
+    );
+
     return;
   }
 
   resetDataState();
+
   state.fileName = fileName;
-  state.headers = headers;
-  state.rows = parsed.data;
-  $("fileNote").textContent = `${fileName}: ${state.rows.length.toLocaleString()} data rows loaded.`;
+  state.headers = result.headers;
+  state.rows = result.rows;
+
+  $("fileNote").textContent =
+    `${fileName}: ` +
+    `${state.rows.length.toLocaleString()} data rows loaded.`;
+
   buildMappingUI();
   setStage("mapping");
 }
-
 
 function resetDataState() {
   // Cancel pending dataset rendering operations.
