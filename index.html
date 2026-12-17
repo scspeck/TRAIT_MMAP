@@ -326,6 +326,8 @@ const state = {
   yearExtent: null
 };
 
+let datasetLoadId = 0;
+
 // ---------------------------------------------------------------------------
 // Map
 // ---------------------------------------------------------------------------
@@ -821,11 +823,15 @@ function trackerAssociation(D, i) {
 }
 
 async function loadExample() {
+  const loadId = ++datasetLoadId;
+
   $("fileNote").textContent = "Loading bundled Trait MMAP example data…";
   try {
     const resp = await fetch("data/tracker.json");
     if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
     const D = await resp.json();
+
+if (loadId !== datasetLoadId) return;
 
     const assocByHost = Array.from({length:D.h.length}, () => []);
     D.a.forEach((_,i) => {
@@ -890,10 +896,12 @@ async function loadExample() {
     $("fileNote").textContent =
       `Trait MMAP previous tracker example: ${rows.length.toLocaleString()} biological host rows loaded.`;
   } catch (err) {
-    console.error(err);
-    $("fileNote").textContent = "Example dataset could not be loaded.";
-    alert("The bundled tracker.json example could not be loaded. Open Trait MMAP through GitHub Pages or a local HTTP server.");
-  }
+  if (loadId !== datasetLoadId) return;
+
+  console.error(err);
+  $("fileNote").textContent = "Example dataset could not be loaded.";
+  alert("The bundled tracker.json example could not be loaded. Open Trait MMAP through GitHub Pages or a local HTTP server.");
+}
 }
 
 function loadRowsDirect(rows, headers, fileName) {
@@ -940,24 +948,84 @@ function parseDatasetText(text, fileName) {
   setStage("mapping");
 }
 
+
 function resetDataState() {
+  // Cancel pending dataset rendering operations.
+  clearTimeout(filterRenderTimer);
+  clearTimeout(viewportRenderTimer);
+
+  filterRenderTimer = null;
+  viewportRenderTimer = null;
+
+  // Clear uploaded data and configuration.
   state.fileName = "";
   state.headers = [];
   state.rows = [];
   state.records = [];
   state.mappings = {};
   state.traitDefs = [];
+
+  // Clear filter and selection state.
   state.traitFilters.clear();
   state.coreFilters.clear();
   state.selected.clear();
   state.visible.clear();
+
+  // Clear derived record caches.
+  state.filteredRecords = [];
+  state.recordByRowIndex.clear();
   state.markers.clear();
+
   state.invalidCoordinateRows = [];
   state.yearExtent = null;
 
+  // Clear dataset-specific map layers.
+  map.closePopup();
+
   cluster.clearLayers();
+  plainPoints.clearLayers();
   drawnItems.clearLayers();
+
+  heatLayer.setLatLngs([]);
+
+  if (map.hasLayer(heatLayer)) {
+    map.removeLayer(heatLayer);
+  }
+
+  // Reset performance statistics.
+  lastFilterMs = 0;
+  lastEvaluatedCount = 0;
+  lastMatchedCount = 0;
+
+  // Reset dataset summary.
+  $("nRows").textContent = "0";
+  $("nMappable").textContent = "0";
+  $("nVisible").textContent = "0";
+  $("nSelected").textContent = "0";
+  $("nSelected").title = "";
+
+  $("selectionNote").textContent = "";
+  $("validationNote").textContent = "";
+  $("performanceReadout").textContent = "";
+
+  // Clear previous filter controls.
+  $("coreFilters").innerHTML = "";
+  $("traitFilters").innerHTML = "";
+
+  $("yearFilterBlock").classList.add("hidden");
+  $("includeUnknownYear").checked = true;
+
+  // Reset dataset-specific visualization controls.
+  $("colorBy").innerHTML =
+    '<option value="">None</option>';
+
+  $("sizeBy").innerHTML =
+    '<option value="">None</option>';
+
+  $("clusterToggle").checked = true;
+  $("heatToggle").checked = false;
 }
+
 
 function fillColumnSelect(id, required=false) {
   const el = $(id);
@@ -2188,6 +2256,7 @@ function beginExploration() {
     (invalid ? ` Excluded rows remain in the original uploaded file but are not included in filtered-map exports.` : "");
 
   state.selected.clear();
+  drawnItems.clearLayers();
   setStage("explore");
 
   const pts = state.records.map(r => [r.lat,r.lon]);
@@ -2200,15 +2269,28 @@ function remapDataset() {
   setStage("mapping");
 }
 
+
 function replaceDataset() {
-  if (!confirm("Load a different dataset? Current browser-session mappings, filters, and selections will be cleared.")) return;
+  if (!confirm(
+    "Load a different dataset? Current browser-session mappings, filters, and selections will be cleared."
+  )) return;
+
+  // Invalidate any unfinished dataset requests.
+  datasetLoadId++;
+
   resetDataState();
+
   $("csvFile").value = "";
   $("fileNote").textContent = "No dataset loaded.";
+
   $("mappingSection").classList.add("hidden");
   $("exploreSection").classList.add("hidden");
-  map.setView([39,-98],4);
+
+  map.setView([39, -98], 4);
+
+  showStatus("No dataset loaded.");
 }
+
 
 function resetFiltersOnly() {
   if (state.yearExtent) {
@@ -2254,11 +2336,30 @@ function resetFiltersOnly() {
 // ---------------------------------------------------------------------------
 // Event listeners
 // ---------------------------------------------------------------------------
+
 $("csvFile").addEventListener("change", async e => {
   const file = e.target.files[0];
+
   if (!file) return;
-  parseDatasetText(await file.text(), file.name);
+
+  const loadId = ++datasetLoadId;
+
+  try {
+    const text = await file.text();
+
+    // Ignore a superseded dataset request.
+    if (loadId !== datasetLoadId) return;
+
+    parseDatasetText(text, file.name);
+
+  } catch (err) {
+    if (loadId !== datasetLoadId) return;
+
+    console.error(err);
+    alert("The selected CSV file could not be read.");
+  }
 });
+
 
 $("loadExample").addEventListener("click", loadExample);
 
