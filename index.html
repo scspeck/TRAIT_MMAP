@@ -1789,10 +1789,25 @@ let lastFilterMs = 0;
 let lastEvaluatedCount = 0;
 let lastMatchedCount = 0;
 
+
 function scheduleFilterRender(delay = 220) {
   clearTimeout(filterRenderTimer);
-  filterRenderTimer = setTimeout(() => render(), delay);
+
+  filterRenderTimer = setTimeout(() => {
+    filterRenderTimer = null;
+    render();
+  }, delay);
 }
+
+function flushPendingFilterRender() {
+  if (filterRenderTimer === null) return;
+
+  clearTimeout(filterRenderTimer);
+  filterRenderTimer = null;
+
+  render();
+}
+
 
 function scheduleViewportRender(delay = 80) {
   clearTimeout(viewportRenderTimer);
@@ -1943,13 +1958,21 @@ function setPointDisplayMode() {
   else plainPoints.addTo(map);
 }
 
+
 function zoomToFiltered() {
+  flushPendingFilterRender();
+
   const pts = state.records
     .filter(r => state.visible.has(r.rowIndex))
-    .map(r => [r.lat,r.lon]);
-  if (!pts.length) return alert("No filtered records are currently visible.");
+    .map(r => [r.lat, r.lon]);
+
+  if (!pts.length) {
+    return alert("No filtered records are currently visible.");
+  }
+
   map.fitBounds(L.latLngBounds(pts).pad(.06));
 }
+
 
 function renderMapOnly() {
   if (!state.records.length) return;
@@ -2028,6 +2051,9 @@ function renderMapOnly() {
 }
 
 function render() {
+  clearTimeout(filterRenderTimer);
+  filterRenderTimer = null;
+
   if (!state.records.length) return;
 
   const t0 = performance.now();
@@ -2189,11 +2215,15 @@ function geoJSONDownload(rowIndexes, suffix) {
 }
 
 function downloadFilteredGeoJSON() {
+  flushPendingFilterRender();
+
   geoJSONDownload(state.visible, "trait_mmap_filtered");
 }
 
 
 function downloadSelectedGeoJSON() {
+  flushPendingFilterRender();
+
   const active = getActiveSelection();
 
   if (!active.size) {
@@ -2210,11 +2240,16 @@ function downloadSelectedGeoJSON() {
 
 
 function downloadFiltered() {
+  flushPendingFilterRender();
+
   exportRows(state.visible, "trait_mmap_filtered");
 }
 
 
+
 function downloadSelected() {
+  flushPendingFilterRender();
+
   const active = getActiveSelection();
 
   if (!active.size) {
@@ -2228,6 +2263,7 @@ function downloadSelected() {
 
   exportRows(active, "trait_mmap_selected");
 }
+
 
 // ---------------------------------------------------------------------------
 // Start/remap/reset workflow
