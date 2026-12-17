@@ -98,6 +98,27 @@ Users remain responsible for appropriate storage, protection, and subsequent use
 - [User guide](docs/USER_GUIDE.md)
 - [Preparing data](docs/DATA_FORMAT.md)
 - [Validation and performance](docs/VALIDATION.md)
+## Automated regression testing
+
+Regression tests require Node.js 20 or later.
+
+Install the pinned CSV parsing dependency:
+
+```bash
+npm install --no-save --package-lock=false papaparse@5.4.1
+```
+
+Run the complete regression suite from the repository root:
+
+```bash
+node --test tests/filter-regression.test.cjs tests/csv-regression.test.cjs
+```
+
+The regression suite evaluates extracted production functions, CSV parsing, filtering, selection, dataset state management, export integrity, and JavaScript syntax.
+
+Automated tests complement, but do not replace, controlled browser validation and scientific dataset validation.
+
+For additional information, see [Validation and performance](docs/VALIDATION.md).
 
 ## Project status
 
