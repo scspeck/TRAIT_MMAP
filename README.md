@@ -68,3 +68,18 @@ A formal archival citation and DOI will be added with the first versioned public
 ## License
 
 MIT License. See `LICENSE`.
+
+## External software dependencies
+Trait MMAP v1.0.0 uses the following version-pinned external JavaScript and CSS dependencies.
+Dendency                     Software Version        Purpose
+Leaflet                         1.9.4                Interactive geographic visualization
+Leaflet MarkerCluster        1.5.3                   Spatial marker clustering
+Leaflet Heat                 0.2.0                   Heatmap visualization
+Leaflet Fullscreen           3.0.2                   Fullscreen map functionality
+Leaflet Draw                 1.0.4                   Spatial selection and drawing tools
+Leaflet Control Geocoder     42.0.0                  Geographi place-name search
+PapaParse                    5.4.1                   CSV parsing and serialization
+
+All external JavaScript and CSS dependencies are version pinned to reduce unintended changes to application behaviors and improve software reproducibility.
+
+Dependencies are delivered through external content delivery networks, including UNPKG and CDNJS. Version pinning doesn't guarantee permanent availability of these resources. Internet connectivity is required for the current externally hosted dependencies and online geographic services.
