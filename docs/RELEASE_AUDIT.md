@@ -10,7 +10,7 @@ Baseline: index.html blob `9bfe158d996eeb7eeeebb13279026be2249e1123`. Static rev
 | AUD-004 | Unknown year exclusion | Checkbox works at full observed year range | Automated tests passed |
 | AUD-005 | Export field collisions | Original attributes preserved in CSV and GeoJSON | Resolved - core browser validation passed correctly; final regression verification still pending. |
 | AUD-006 | Persistent selection | Hidden selected records clearly identified | Resolved - validated closed 17 Dec 2026 |
-| AUD-007 | Dataset reset | No stale map layers or records | Open |
+| AUD-007 | Dataset reset | No stale map layers or records | Resolved - validated and closed 17 Dec 2026 |
 | AUD-008 | Debounced filtering | Immediate export matches current filters | Open |
 | AUD-009 | Unpinned geocoder | Compatible version pinned | Open |
 | AUD-010 | External services | Availability and privacy limitations documented | Open |
@@ -22,3 +22,13 @@ Baseline: index.html blob `9bfe158d996eeb7eeeebb13279026be2249e1123`. Static rev
 Run `node --test tests/filter-regression.test.cjs` from repository root with Node.js 20 or later. These tests exercise extracted production functions with mocked controls, not a browser. Verify the corresponding controls and summaries manually in the browser. Missing numeric values currently include any value the existing parser cannot interpret. All-unknown date datasets currently hide the year controls; review separately. No parsing rules changed in phase 1.
 
 Do not merge or publish until regression tests, browser validation, and the scientific demonstration have been reviewed.
+---
+
+## Detailed audit resolutions
+AUD-005 — Export field collisions
+Status, 16 Dec 2026, finding, resolution, design rationale, validation, and remaining dependencies.
+AUD-006 — Persistent spatial selection
+Status, 17 Dec 2026, finding, resolution, design rationale, validation, and remaining dependencies.
+AUD-007 — Dataset reset and state isolation
+Status, 17 Dec 2026, finding, resolution, design rationale, validation, and remaining dependencies.
+Append AUD-008 through AUD-012 here as they are addressed.
