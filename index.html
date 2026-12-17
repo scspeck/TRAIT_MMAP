@@ -289,8 +289,29 @@ footer{margin:18px 0 4px;padding-top:10px;border-top:1px solid var(--border)}
 
     <div class="section">Export</div>
     <div class="small">
-      Exports preserve every original column from the uploaded CSV. Trait MMAP adds only a few helper columns describing selection and parsed coordinates/year.
-    </div>
+  CSV and GeoJSON exports preserve source column names
+  and parsed attribute values. GeoJSON also includes
+  point geometry and export metadata.
+</div>
+
+<details class="note small" style="margin:8px 0;">
+  <summary>
+    <strong>CSV and spreadsheet safety</strong>
+  </summary>
+  <p>
+    CSV exports preserve source values without
+    neutralizing potential spreadsheet formulas.
+    Spreadsheet applications may interpret some
+    values as formulas or automatically convert
+    identifiers, dates, and numeric values.
+  </p>
+  <p>
+    Exercise caution with data from untrusted sources.
+    Inspect CSV files using a text editor or import
+    them using tools that treat fields as data rather
+    than executable formulas.
+  </p>
+</details>
     <div class="two">
       <button id="downloadFiltered" class="primary">Filtered CSV</button>
       <button id="downloadFilteredGeoJSON" class="secondary">Filtered GeoJSON</button>
@@ -837,11 +858,21 @@ function csvDownload(rows, filename) {
     alert("There are no records to download.");
     return;
   }
-  const csv = Papa.unparse({ fields: state.headers, data: rows.map(row => state.headers.map(header => row[header]))
+  // Preserve source values for scientific reproducibility.
+// Spreadsheet formula neutralization is intentionally disabled.
+// Users are informed of spreadsheet interpretation risks.
+
+const csv = Papa.unparse(
+  {
+    fields: state.headers,
+    data: rows.map(row =>
+      state.headers.map(header => row[header])
+    )
   },
   {
     quotes: true,
-    newline: "\r\n"
+    newline: "\r\n",
+    escapeFormulae: false
   }
 );
   const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8" });

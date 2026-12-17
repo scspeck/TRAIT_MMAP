@@ -19,6 +19,12 @@ Use individual points, rectangles, or polygons to create spatial subsets from cu
 
 ## 6. Export
 Export filtered or selected records as CSV for tabular/statistical workflows or GeoJSON for spatial/GIS workflows.
-
+### CSV integrity and spreadsheet safety
+Trait MMAP preserves parsed source attribute values when exporting CSV files. Potential spreadsheet formulas are not automatically neutralized, because doing so could modify original scientific data.
+Spreadsheet applications may interpret values beginning with characters such as `=`, `+`, `-`, or `@` as formulas or expressions.
+CSV quotation alone does not guarantee protection against spreadsheet formula interpretation. Users should exercise caution when opening datasets from untrusted sources in spreadsheet applications. For reproducible scientific workflows, consider importing CSV files into R, Python, or other tools using explicit field types. When using spreadsheet software, review import settings to prevent unintended formula evaluation and automatic conversion of identifiers, dates, or other values.
+Trait MMAP does not guarantee that exported CSV files are safe for direct opening in spreadsheet applications.
 ## Interpretation
-Trait MMAP is an exploratory mapping and subsetting tool. It does not correct source-data errors, sampling bias, georeferencing uncertainty, or taxonomic inconsistencies, and mapped record density should not automatically be interpreted as biological abundance.
+Trait MMAP is an exploratory mapping and subsetting tool. It does not correct source-data errors, sampling bias, georeferencing uncertainty, or taxonomic inconsistencies, and mapped record density should not automatically be interpreted as biological abundance. CSV exports preserve validated source column names,
+column order, and parsed attribute values. Trait MMAP does not automatically escape or modify values that spreadsheet applications might interpret as formulas. This is an intentional design decision to preserve scientific data integrity. Exported CSV files should be treated as data rather than trusted executable spreadsheet content. Spreadsheet applications may independently modify the interpretation of identifiers, dates, numeric values, and formula-like text. Such behavior occurs outside Trait MMAP.
+Users are responsible for selecting appropriate import settings and evaluating the trustworthiness of their source datasets.
