@@ -194,8 +194,9 @@ footer{margin:18px 0 4px;padding-top:10px;border-top:1px solid var(--border)}
       <div class="stat"><strong id="nRows">—</strong><span>input rows</span></div>
       <div class="stat"><strong id="nMappable">—</strong><span>mappable records</span></div>
       <div class="stat"><strong id="nVisible">—</strong><span>visible records</span></div>
-      <div class="stat"><strong id="nSelected">0</strong><span>selected records</span></div>
+      <div class="stat"><strong id="nSelected">0</strong><span>selected &amp; filtered</span></div>
     </div>
+    <div id="selectionNote" class="small"></div>
     <div id="validationNote" class="note small"></div>
 
     <div class="section">Core filters</div>
@@ -1993,9 +1994,42 @@ function render() {
   );
 }
 
-function updateSelectionCount() {
-  $("nSelected").textContent = state.selected.size.toLocaleString();
+/**
+ * Return all selected records that satisfy the current filters.
+ * The spatial selection remains unchanged with filter change.
+ */
+function getActiveSelection() {
+  const active = new Set();
+
+  for (const rowIndex of state.selected) {
+    if (state.visible.has(rowIndex)) {
+      active.add(rowIndex);
+    }
+  }
+
+  return active;
 }
+
+
+function updateSelectionCount() {
+  const active = getActiveSelection();
+  const total = state.selected.size;
+
+  $("nSelected").textContent =
+    active.size.toLocaleString();
+
+  $("nSelected").title =
+    `${active.size.toLocaleString()} selected records match ` +
+    `the current filters; ${total.toLocaleString()} records ` +
+    `are stored in the selection.`;
+
+  $("selectionNote").textContent =
+    total > active.size
+      ? `${(total - active.size).toLocaleString()} additional ` +
+        `selected records are excluded by current filters.`
+      : "";
+}
+
 
 // ---------------------------------------------------------------------------
 // Spatial selection
@@ -2020,14 +2054,12 @@ map.on(L.Draw.Event.CREATED, e => {
   if (e.layerType === "rectangle" && e.layer.getBounds) {
     const bounds = e.layer.getBounds();
     for (const rec of state.records) {
-      if (!state.visible.has(rec.rowIndex)) continue;
       if (bounds.contains([rec.lat, rec.lon])) state.selected.add(rec.rowIndex);
     }
   } else {
     const latlngs = e.layer.getLatLngs();
     const ring = Array.isArray(latlngs[0]) ? latlngs[0] : latlngs;
     for (const rec of state.records) {
-      if (!state.visible.has(rec.rowIndex)) continue;
       if (pointInPolygon(rec.lat, rec.lon, ring)) state.selected.add(rec.rowIndex);
     }
   }
@@ -2092,24 +2124,41 @@ function downloadFilteredGeoJSON() {
   geoJSONDownload(state.visible, "trait_mmap_filtered");
 }
 
+
 function downloadSelectedGeoJSON() {
-  if (!state.selected.size) {
-    alert("No records are currently selected. Right-click points or draw a rectangle/polygon first.");
+  const active = getActiveSelection();
+
+  if (!active.size) {
+    alert(
+      state.selected.size
+        ? "No selected records match the current filters."
+        : "No records are currently selected. Right-click points or draw a rectangle/polygon first."
+    );
     return;
   }
-  geoJSONDownload(state.selected, "trait_mmap_selected");
+
+  geoJSONDownload(active, "trait_mmap_selected");
 }
+
 
 function downloadFiltered() {
   exportRows(state.visible, "trait_mmap_filtered");
 }
 
+
 function downloadSelected() {
-  if (!state.selected.size) {
-    alert("No records are currently selected. Right-click points or draw a polygon first.");
+  const active = getActiveSelection();
+
+  if (!active.size) {
+    alert(
+      state.selected.size
+        ? "No selected records match the current filters."
+        : "No records are currently selected. Right-click points or draw a polygon first."
+    );
     return;
   }
-  exportRows(state.selected, "trait_mmap_selected");
+
+  exportRows(active, "trait_mmap_selected");
 }
 
 // ---------------------------------------------------------------------------
