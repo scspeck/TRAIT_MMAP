@@ -485,3 +485,207 @@ test('AUD-006: unselected visible records are not exported', () => {
 
   assert.deepEqual(f.active(), [0]);
 });
+
+// ---------------------------------------------------------------------------
+// AUD-007: Dataset reset and state isolation
+// ---------------------------------------------------------------------------
+
+function resetFixture() {
+  const state = {
+    fileName: "dataset_A.csv",
+    headers: ["species", "mass"],
+    rows: [{ species: "Sigmodon hispidus" }],
+    records: [{ rowIndex: 0 }],
+    mappings: { scientific: "species" },
+    traitDefs: [{ field: "mass" }],
+    traitFilters: new Map([["mass", {}]]),
+    coreFilters: new Map([["species", {}]]),
+    selected: new Set([0]),
+    visible: new Set([0]),
+    filteredRecords: [{ rowIndex: 0 }],
+    recordByRowIndex: new Map([[0, {}]]),
+    markers: new Map([[0, {}]]),
+    invalidCoordinateRows: [1],
+    yearExtent: [2020, 2025]
+  };
+
+  const elements = new Map();
+  const cancelledTimers = [];
+  const calls = [];
+
+  const $ = id => {
+    if (!elements.has(id)) {
+      elements.set(id, {
+        textContent: "previous dataset",
+        innerHTML: "previous controls",
+        title: "previous selection",
+        checked: true,
+        classList: {
+          add: name => calls.push(`${id}:${name}`)
+        }
+      });
+    }
+    return elements.get(id);
+  };
+
+  const layer = name => ({
+    clearLayers: () => calls.push(`${name}:clear`)
+  });
+
+  const heatLayer = {
+    setLatLngs: points => {
+      calls.push(`heat:${points.length}`);
+    }
+  };
+
+  const ctx = vm.createContext({
+    state,
+    $,
+    filterRenderTimer: 101,
+    viewportRenderTimer: 102,
+    lastFilterMs: 50,
+    lastEvaluatedCount: 100,
+    lastMatchedCount: 25,
+    clearTimeout: timer => cancelledTimers.push(timer),
+    cluster: layer("cluster"),
+    plainPoints: layer("plain"),
+    drawnItems: layer("drawn"),
+    heatLayer,
+    map: {
+      closePopup: () => calls.push("popup:close"),
+      hasLayer: layer => layer === heatLayer,
+      removeLayer: () => calls.push("heat:remove")
+    }
+  });
+
+  vm.runInContext(
+    extract("resetDataState", "fillColumnSelect"),
+    ctx
+  );
+
+  return {
+    state,
+    ctx,
+    $,
+    calls,
+    cancelledTimers,
+    reset: () => ctx.resetDataState()
+  };
+}
+
+test("AUD-007: uploaded dataset and mappings are cleared", () => {
+  const f = resetFixture();
+  f.reset();
+
+  assert.equal(f.state.fileName, "");
+  assert.equal(f.state.headers.length, 0);
+  assert.equal(f.state.rows.length, 0);
+  assert.equal(f.state.records.length, 0);
+  assert.equal(Object.keys(f.state.mappings).length, 0);
+  assert.equal(f.state.traitDefs.length, 0);
+});
+
+test("AUD-007: filters and selections are cleared", () => {
+  const f = resetFixture();
+  f.reset();
+
+  assert.equal(f.state.traitFilters.size, 0);
+  assert.equal(f.state.coreFilters.size, 0);
+  assert.equal(f.state.selected.size, 0);
+  assert.equal(f.state.visible.size, 0);
+});
+
+test("AUD-007: derived record caches are cleared", () => {
+  const f = resetFixture();
+  f.reset();
+
+  assert.equal(f.state.filteredRecords.length, 0);
+  assert.equal(f.state.recordByRowIndex.size, 0);
+  assert.equal(f.state.markers.size, 0);
+  assert.equal(f.state.invalidCoordinateRows.length, 0);
+  assert.equal(f.state.yearExtent, null);
+});
+
+test("AUD-007: all dataset-specific map layers are cleared", () => {
+  const f = resetFixture();
+  f.reset();
+
+  for (const expected of [
+    "cluster:clear",
+    "plain:clear",
+    "drawn:clear",
+    "heat:0",
+    "heat:remove",
+    "popup:close"
+  ]) {
+    assert.ok(f.calls.includes(expected), expected);
+  }
+});
+
+test("AUD-007: pending rendering timers are cancelled", () => {
+  const f = resetFixture();
+  f.reset();
+
+  assert.deepEqual(f.cancelledTimers, [101, 102]);
+  assert.equal(f.ctx.filterRenderTimer, null);
+  assert.equal(f.ctx.viewportRenderTimer, null);
+});
+
+test("AUD-007: summary and performance counters reset", () => {
+  const f = resetFixture();
+  f.reset();
+
+  for (const id of [
+    "nRows", "nMappable", "nVisible", "nSelected"
+  ]) {
+    assert.equal(f.$(id).textContent, "0");
+  }
+
+  for (const id of [
+    "selectionNote", "validationNote", "performanceReadout"
+  ]) {
+    assert.equal(f.$(id).textContent, "");
+  }
+
+  assert.equal(f.ctx.lastFilterMs, 0);
+  assert.equal(f.ctx.lastEvaluatedCount, 0);
+  assert.equal(f.ctx.lastMatchedCount, 0);
+});
+
+test("AUD-007: visualization and filter controls reset", () => {
+  const f = resetFixture();
+  f.reset();
+
+  assert.equal(f.$("clusterToggle").checked, true);
+  assert.equal(f.$("heatToggle").checked, false);
+  assert.equal(f.$("includeUnknownYear").checked, true);
+
+  assert.equal(f.$("coreFilters").innerHTML, "");
+  assert.equal(f.$("traitFilters").innerHTML, "");
+
+  assert.equal(
+    f.$("colorBy").innerHTML,
+    '<option value="">None</option>'
+  );
+
+  assert.equal(
+    f.$("sizeBy").innerHTML,
+    '<option value="">None</option>'
+  );
+
+  assert.ok(f.calls.includes("yearFilterBlock:hidden"));
+});
+
+test("AUD-007: repeated resets remain safe", () => {
+  const f = resetFixture();
+
+  assert.doesNotThrow(() => {
+    f.reset();
+    f.reset();
+    f.reset();
+  });
+
+  assert.equal(f.state.rows.length, 0);
+  assert.equal(f.state.selected.size, 0);
+  assert.equal(f.state.recordByRowIndex.size, 0);
+});
