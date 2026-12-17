@@ -8,7 +8,7 @@ Baseline: index.html blob `9bfe158d996eeb7eeeebb13279026be2249e1123`. Static rev
 | AUD-002 | Ambiguous numeric parsing | Explicit parsing policy; repeat scientific demonstration | Implemented; tests passed; scientific benchmark discrepancy under review|
 | AUD-003 | Permissive coordinates | Signed decimal degrees and bounds validated | Validated for automated tests, controlled dataset, and MSB mapping counts |
 | AUD-004 | Unknown year exclusion | Checkbox works at full observed year range | Automated tests passed |
-| AUD-005 | Export field collisions | Original attributes preserved in CSV and GeoJSON | Open |
+| AUD-005 | Export field collisions | Original attributes preserved in CSV and GeoJSON | Resolved - core browser validation passed correctly; final regression verification still pending. |
 | AUD-006 | Persistent selection | Hidden selected records clearly identified | Open |
 | AUD-007 | Dataset reset | No stale map layers or records | Open |
 | AUD-008 | Debounced filtering | Immediate export matches current filters | Open |
