@@ -3,7 +3,7 @@
 Trait MMAP accepts CSV files with one header row and one record per subsequent row.
 ## CSV structure and validation
 Trait MMAP requires a structurally valid, comma-seperated CSV file containing one header record and atleast one data record.
-**Accepted data:**
+## Accepted data:
 * Unique, non-empte column headers.
 * An equal number of fields in every data record.
 * Empty field values representing missing information.
@@ -11,7 +11,7 @@ Trait MMAP requires a structurally valid, comma-seperated CSV file containing on
 * UTF-8 text and Unicode characters.
 * Numeric-looking identifiers, including identifiers with leading zeros
 * Empty lines between records
-**Rejected data:**
+## Rejected data:
 * Duplicate column headers.
 * Blank colum headers
 * Records containing more or fewer fields than the header.
