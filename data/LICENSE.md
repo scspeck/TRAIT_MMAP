@@ -12,7 +12,7 @@ The original MSB mammal export identifies its license as Creative Commons Attrib
 - [Full License Text](https://creativecommons.org/licenses/by-nc/3.0/legalcode)
 - [Arctos Data Ownership and Use](https://arctosdb.org/home/data/)
 
-Applicable rights and licensing conditions of contributing data providers are retained. Permissions for redistribution of embedded information from linked collections remain subject to clarification.
+All relationship information was obtained directly from the original licensed MSB mammal export. No additional specimen datasets were independently downloaded or incorporated. Applicable source data licenses and rights are retained, and no additional rights over the underlying collection data are granted by the Trait MMAP developers.
 
 ## Modifications
 
