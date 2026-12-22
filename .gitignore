@@ -7,4 +7,5 @@ testing/private/
 paper/drafts/
 development/
 archive/
+node_modules/
 *.zip

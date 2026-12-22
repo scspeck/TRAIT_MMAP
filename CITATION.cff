@@ -1,19 +1,60 @@
+
 cff-version: 1.2.0
-message: "Please cite the version of Trait MMAP used in your research."
+
+message: "If you use Trait MMAP in your research, please cite the software version used and the authoritative sources of your underlying biological data."
+
 title: "Trait MMAP: Mapper for Mammals and Parasites"
+
 type: software
+
 authors:
   - given-names: "Samuel C."
     family-names: "Speck"
-    affiliation: "Kansas State University"
+    affiliation: "Kansas State Biorepository & Kansas State University"
+
+  - given-names: "Litsa T. P."
+    family-names: "Wooten"
+    affiliation: "Kansas State Biorepository & Kansas State University"
+
+  - given-names: "Joseph A."
+    family-names: "Cook"
+    affiliation: "Museum of Southwestern Biology & University of New Mexico"
+
+  - given-names: "Andrew G."
+    family-names: "Hope"
+    affiliation: "Kansas State Biorepository & Kansas State University"
+    
+version: "1.0.0"
+
+repository-code: "https://github.com/scspeck/TRAIT_MMAP"
+
+url: "https://scspeck.github.io/TRAIT_MMAP/"
+
 license: MIT
+
 abstract: >-
-  Trait MMAP is an upload-first browser application for interactive spatial
-  exploration, trait filtering, record selection, and export of georeferenced
-  biological datasets.
+  Trait MMAP (Mapper for Mammals and Parasites) is an open-source,
+  browser-based research application for the interactive spatial
+  exploration, trait-based filtering, selection, and export of
+  georeferenced biological datasets. Trait MMAP follows an upload-first,
+  database-independent approach that enables users to explore
+  their own biological datasets without requiring specialized
+  programming knowledge or a predetermined database schema.
+  The application supports flexible field mapping, numeric,
+  categorical, and text filtering, geographic visualization,
+  spatial selection, and CSV and GeoJSON export. Trait MMAP is
+  designed to preserve source research attributes while facilitating
+  reproducible data exploration and subsetting for downstream
+  scientific analyses.
+
 keywords:
   - biodiversity informatics
-  - mammals
-  - parasites
-  - traits
-  - GIS
+  - natural history collections
+  - mammalogy
+  - parasitology
+  - biological traits
+  - specimen data
+  - spatial ecology
+  - geographic information systems
+  - scientific data exploration
+  - data reproducibility

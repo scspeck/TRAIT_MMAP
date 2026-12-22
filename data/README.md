@@ -8,7 +8,7 @@ The example dataset is derived from mammal specimen records maintained by the Mu
 - **Collection:** MSB:Mamm
 - **Database:** [Arctos](https://arctos.database.museum/)
 - **Download date:** December 21, 2026
-- **File Name: ArctosData284745A64ED34FD98FD291422C3938F3
+- **Source CSV:**: `ArctosData284745A64ED34FD98FD2_8b6c3dcdcb814bca8ac7a7a5cbc815c5.csv`
 - **Search filters:**
   - Collection: MSB:Mamm
   - Related Items Identifier References: parasite of

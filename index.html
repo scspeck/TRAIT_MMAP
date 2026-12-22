@@ -11,7 +11,7 @@
 <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.draw/1.0.4/leaflet.draw.css">
 <link rel="stylesheet" href="https://unpkg.com/leaflet.fullscreen@3.0.2/Control.FullScreen.css">
-<link rel="stylesheet" href="https://unpkg.com/leaflet-control-geocoder/dist/Control.Geocoder.css">
+<link rel="stylesheet" href="https://unpkg.com/leaflet-control-geocoder@42.0.0/dist/Control.Geocoder.css">
 
 <style>
 :root{
@@ -139,12 +139,143 @@ footer{margin:18px 0 4px;padding-top:10px;border-top:1px solid var(--border)}
 
     .filter-summary{background:#f5f7f8;border:1px solid #dde3e6;border-radius:6px;padding:7px;line-height:1.45;overflow-wrap:anywhere}
     .traitmmap-coordinates{background:rgba(255,255,255,.92);padding:3px 6px;border-radius:4px;box-shadow:0 1px 4px rgba(0,0,0,.18);font-size:.70rem}
+    /* Exploration sidebar layout */
+
+aside.exploring .subtitle{
+  display:none;
+}
+
+.explore-summary .stats{
+  margin:8px 0;
+}
+
+.explore-summary .section{
+  margin-top:8px;
+}
+
+.explore-scroll{
+  min-width:0;
+}
+
+.explore-export{
+  border-top:1px solid var(--border);
+  padding-top:10px;
+  margin-top:10px;
+  background:var(--panel);
+}
+
+.explore-export .section{
+  margin-top:0;
+}
+
+/* Collapsible sidebar sections */
+
+.panel-group{
+  border:1px solid var(--border);
+  border-radius:6px;
+  margin:8px 0;
+  background:#fff;
+}
+
+.panel-group > summary{
+  padding:10px;
+  font-size:.82rem;
+  font-weight:700;
+  cursor:pointer;
+  color:#405058;
+  border-radius:6px;
+}
+
+.panel-group > summary:hover{
+  background:var(--soft);
+}
+
+.panel-group[open] > summary{
+  border-bottom:1px solid var(--border);
+  border-radius:6px 6px 0 0;
+  background:var(--soft);
+}
+
+.panel-content{
+  padding:9px;
+}
+
+/* Consolidated export controls */
+
+.export-options{
+  border:0;
+  padding:0;
+  margin:6px 0;
+  min-width:0;
+}
+
+.export-options legend{
+  font-size:.75rem;
+  font-weight:700;
+  color:var(--muted);
+  padding:0;
+}
+
+.export-options label{
+  display:flex;
+  align-items:center;
+  gap:6px;
+  margin:6px 0;
+  font-weight:normal;
+}
+
+.export-options input[type=radio]{
+  width:auto;
+  margin:0;
+}
+
+.export-format{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:7px;
+}
+
+/* Persistent desktop summary and export controls */
+
+@media (min-width:861px) and (min-height:760px){
+
+  aside.exploring{
+    display:flex;
+    flex-direction:column;
+    overflow:auto;
+  }
+
+  aside.exploring #exploreSection{
+    display:flex;
+    flex-direction:column;
+    flex:1;
+    min-height:0;
+  }
+
+  .explore-summary,
+  .explore-export{
+    flex-shrink:0;
+  }
+
+  .explore-scroll{
+    flex:1;
+    min-height:0;
+    overflow-y:auto;
+    padding-right:6px;
+  }
+
+  aside.exploring footer{
+    flex-shrink:0;
+    margin-top:10px;
+  }
+
+}
 </style>
 </head>
 <body>
 <aside>
   <h1>Trait MMAP</h1>
-  <div class="brand-sub">Mapper for Mammals and Parasites · v1.0.0-rc1</div>
+  <div class="brand-sub">Mapper for Mammals and Parasites · v1.0.0</div>
   <div class="subtitle">
     Upload a georeferenced mammal dataset, choose the biological traits you want to explore,
     filter records interactively, select them spatially, and export research-ready subsets.
@@ -153,6 +284,42 @@ footer{margin:18px 0 4px;padding-top:10px;border-top:1px solid var(--border)}
 
   <div id="uploadSection">
     <div class="section">1. Load a dataset</div>
+
+<details class="note small" style="margin:8px 0">
+  <summary>
+    <strong>Data privacy and internet requirements</strong>
+  </summary>
+
+  <p>
+    Uploaded CSV files are processed locally in your browser.
+    Trait MMAP does not intentionally transmit uploaded
+    specimen records to a remote processing server.
+  </p>
+
+  <p>
+    External software libraries, basemaps, geographic searches,
+    and ecoregion overlays require internet connectivity.
+    External providers may receive standard web request
+    information, geographic search terms, tile coordinates,
+    or map viewing bounds.
+  </p>
+
+  <p>
+    Map requests may indirectly reveal geographic areas
+    associated with uploaded records. Users should
+    evaluate applicable data restrictions before using
+    sensitive or unpublished locality information.
+  </p>
+
+  <p>
+    <a href="https://github.com/scspeck/TRAIT_MMAP#data-and-privacy"
+       target="_blank"
+       rel="noopener noreferrer">
+      Learn more about data handling and privacy.
+    </a>
+  </p>
+</details>
+
     <input id="csvFile" type="file" accept=".csv,text/csv">
     <button id="loadExample" class="secondary">Load example dataset</button>
     <div id="fileNote" class="small" style="margin-top:6px">No dataset loaded.</div>
@@ -187,92 +354,360 @@ footer{margin:18px 0 4px;padding-top:10px;border-top:1px solid var(--border)}
 
     <button id="startExploring" class="primary">Build interactive map</button>
   </div>
+<div id="exploreSection" class="hidden">
 
-  <div id="exploreSection" class="hidden">
+  <!-- Persistent dataset summary -->
+
+  <div class="explore-summary">
+
     <div class="section">Dataset summary</div>
+
     <div class="stats">
-      <div class="stat"><strong id="nRows">—</strong><span>input rows</span></div>
-      <div class="stat"><strong id="nMappable">—</strong><span>mappable records</span></div>
-      <div class="stat"><strong id="nVisible">—</strong><span>visible records</span></div>
-      <div class="stat"><strong id="nSelected">0</strong><span>selected records</span></div>
-    </div>
-    <div id="validationNote" class="note small"></div>
-
-    <div class="section">Core filters</div>
-    <div class="small">Mapped taxonomic and geographic fields support one or more exact-match values. Values selected within one filter are combined with OR; different filters are combined with AND.</div>
-    <div id="coreFilters"></div>
-
-    <div class="section">Time</div>
-    <div id="yearFilterBlock" class="hidden">
-      <label>Collection year</label>
-      <div class="range-row">
-        <input id="yearMin" type="number" placeholder="Minimum year">
-        <input id="yearMax" type="number" placeholder="Maximum year">
+      <div class="stat">
+        <strong id="nRows">—</strong>
+        <span>input rows</span>
       </div>
-      <label class="check-inline"><input id="includeUnknownYear" type="checkbox" checked> Include records with unknown year</label>
-    </div>
 
-    <div class="section">Trait filters</div>
-    <div id="traitFilters"></div>
-    <div id="traitFiltersEmpty" class="small">No trait fields were selected.</div>
-
-    <div class="section">Trait visualization</div>
-    <div class="visual-row">
-      <div>
-        <label for="colorBy">Color by</label>
-        <select id="colorBy"><option value="">None</option></select>
+      <div class="stat">
+        <strong id="nMappable">—</strong>
+        <span>mappable records</span>
       </div>
-      <div>
-        <label for="sizeBy">Size by</label>
-        <select id="sizeBy"><option value="">None</option></select>
+
+      <div class="stat">
+        <strong id="nVisible">—</strong>
+        <span>visible records</span>
+      </div>
+
+      <div class="stat">
+        <strong id="nSelected">0</strong>
+        <span>selected &amp; filtered</span>
       </div>
     </div>
-    <div class="small" style="margin-top:5px">
-      “Color by” is intended for categorical traits; “Size by” is intended for numeric traits.
-    </div>
-    <div class="section">Map display</div>
-    <label class="check-inline"><input id="clusterToggle" type="checkbox" checked> Cluster records</label>
-    <label class="check-inline"><input id="heatToggle" type="checkbox"> Record density heatmap</label>
-    <button id="zoomFiltered" class="secondary">Zoom to filtered records</button>
-    <div class="small">Record density reflects mapped records, not organism abundance.</div>
 
-    <div class="section">Active filters</div>
-    <button id="clearFilters" class="secondary" type="button">Clear filters</button>
-    <div id="activeFilterSummary" class="small filter-summary" style="margin-top:7px">No active filters.</div>
+    <div id="selectionNote" class="small"></div>
 
-    <div class="section">Spatial selection</div>
-    <div class="small">
-      Left-click a point to inspect it. Right-click a point to add/remove it from the selection.
-      Use the rectangle or polygon tools on the map to select all currently visible records inside an area.
-    </div>
-    <div class="two">
-      <button id="clearSelection" class="secondary">Clear selection</button>
-      <button id="clearPolygon" class="secondary">Clear drawn area</button>
-    </div>
-
-    <div class="section">Export</div>
-    <div class="small">
-      Exports preserve every original column from the uploaded CSV. Trait MMAP adds only a few helper columns describing selection and parsed coordinates/year.
-    </div>
-    <div class="two">
-      <button id="downloadFiltered" class="primary">Filtered CSV</button>
-      <button id="downloadFilteredGeoJSON" class="secondary">Filtered GeoJSON</button>
-    </div>
-    <div class="two">
-      <button id="downloadSelected" class="secondary">Selected CSV</button>
-      <button id="downloadSelectedGeoJSON" class="secondary">Selected GeoJSON</button>
-    </div>
-
-    <div class="section">Dataset controls</div>
-    <button id="remapDataset" class="secondary">Change field mappings / traits</button>
-    <button id="replaceDataset" class="danger">Load a different dataset</button>
-
-    <div id="statusBanner" class="note small good"></div>
-    <div id="performanceReadout" class="note small" style="margin-top:8px;">
-      <strong>Performance:</strong> waiting for map build/filter…
-    </div>
   </div>
 
+  <!-- Independently scrollable controls -->
+
+  <div class="explore-scroll">
+
+    <div class="section">Active filters</div>
+
+    <button id="clearFilters"
+            class="secondary"
+            type="button">
+      Clear filters
+    </button>
+
+    <div id="activeFilterSummary"
+         class="small filter-summary"
+         style="margin-top:7px">
+      No active filters.
+    </div>
+
+    <!-- Core filters -->
+
+    <details class="panel-group">
+      <summary>Core filters</summary>
+
+      <div class="panel-content">
+
+        <div class="small">
+          Mapped taxonomic and geographic fields
+          support one or more exact-match values.
+          Values selected within one filter are
+          combined with OR; different filters are
+          combined with AND.
+        </div>
+
+        <div id="coreFilters"></div>
+
+      </div>
+    </details>
+
+    <!-- Temporal filters -->
+
+    <details class="panel-group">
+      <summary>Collection year</summary>
+
+      <div class="panel-content">
+
+        <div id="yearFilterBlock" class="hidden">
+
+          <label>Collection year</label>
+
+          <div class="range-row">
+            <input id="yearMin"
+                   type="number"
+                   placeholder="Minimum year">
+
+            <input id="yearMax"
+                   type="number"
+                   placeholder="Maximum year">
+          </div>
+
+          <label class="check-inline">
+            <input id="includeUnknownYear"
+                   type="checkbox"
+                   checked>
+            Include records with unknown year
+          </label>
+
+        </div>
+
+      </div>
+    </details>
+
+    <!-- Trait filters -->
+
+    <details class="panel-group" open>
+      <summary>Trait filters</summary>
+
+      <div class="panel-content">
+
+        <div id="traitFilters"></div>
+
+        <div id="traitFiltersEmpty" class="small">
+          No trait fields were selected.
+        </div>
+
+      </div>
+    </details>
+
+    <!-- Map visualization -->
+
+    <details class="panel-group">
+      <summary>Map visualization</summary>
+
+      <div class="panel-content">
+
+        <div class="visual-row">
+
+          <div>
+            <label for="colorBy">Color by</label>
+
+            <select id="colorBy">
+              <option value="">None</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="sizeBy">Size by</label>
+
+            <select id="sizeBy">
+              <option value="">None</option>
+            </select>
+          </div>
+
+        </div>
+
+        <div class="small" style="margin-top:5px">
+          “Color by” is intended for categorical
+          traits; “Size by” is intended for
+          numeric traits.
+        </div>
+
+        <div class="section">Map display</div>
+
+        <label class="check-inline">
+          <input id="clusterToggle"
+                 type="checkbox"
+                 checked>
+          Cluster records
+        </label>
+
+        <label class="check-inline">
+          <input id="heatToggle" type="checkbox">
+          Record density heatmap
+        </label>
+
+        <button id="zoomFiltered" class="secondary">
+          Zoom to filtered records
+        </button>
+
+        <div class="small">
+          Record density reflects mapped records,
+          not organism abundance.
+        </div>
+
+      </div>
+    </details>
+
+    <!-- Spatial selection -->
+
+    <details class="panel-group">
+      <summary>Spatial selection</summary>
+
+      <div class="panel-content">
+
+        <div class="small">
+          Left-click a point to inspect it.
+          Right-click a point to add/remove it
+          from the selection. Use the rectangle
+          or polygon tools on the map to select
+          all currently visible records inside
+          an area.
+        </div>
+
+        <div class="two">
+
+          <button id="clearSelection"
+                  class="secondary">
+            Clear selection
+          </button>
+
+          <button id="clearPolygon"
+                  class="secondary">
+            Clear drawn area
+          </button>
+
+        </div>
+
+      </div>
+    </details>
+
+    <!-- Dataset settings and diagnostics -->
+
+    <details class="panel-group">
+      <summary>Dataset settings</summary>
+
+      <div class="panel-content">
+
+        <button id="remapDataset" class="secondary">
+          Change field mappings / traits
+        </button>
+
+        <button id="replaceDataset" class="danger">
+          Load a different dataset
+        </button>
+
+        <div id="validationNote" class="note small"></div>
+
+        <div id="statusBanner" class="note small good"></div>
+
+        <div id="performanceReadout"
+             class="note small"
+             style="margin-top:8px">
+          <strong>Performance:</strong>
+          waiting for map build/filter…
+        </div>
+
+      </div>
+    </details>
+
+    <!-- Export information and safety -->
+
+    <details class="panel-group">
+      <summary>Export information and CSV safety</summary>
+
+      <div class="panel-content small">
+
+        <p>
+          CSV and GeoJSON exports preserve source
+          column names and parsed attribute values.
+          GeoJSON also includes point geometry
+          and export metadata.
+        </p>
+
+        <p>
+          CSV exports preserve source values without
+          neutralizing potential spreadsheet formulas.
+          Spreadsheet applications may interpret some
+          values as formulas or automatically convert
+          identifiers, dates, and numeric values.
+        </p>
+
+        <p>
+          Exercise caution with data from untrusted
+          sources. Inspect CSV files using a text
+          editor or import them using tools that
+          treat fields as data rather than executable
+          formulas.
+        </p>
+
+      </div>
+    </details>
+
+  </div>
+
+  <!-- Persistent export controls -->
+
+  <div class="explore-export">
+
+    <div class="section">Export records</div>
+
+    <fieldset class="export-options">
+
+      <legend>Records to export</legend>
+
+      <label>
+        <input type="radio"
+               id="exportFilteredScope"
+               name="exportScope"
+               value="filtered"
+               checked>
+        All filtered records
+      </label>
+
+      <label>
+        <input type="radio"
+               id="exportSelectedScope"
+               name="exportScope"
+               value="selected">
+        Selected &amp; filtered records
+      </label>
+
+    </fieldset>
+
+    <fieldset class="export-options">
+
+      <legend>File format</legend>
+
+      <div class="export-format">
+
+        <label>
+          <input type="radio"
+                 id="exportCsvFormat"
+                 name="exportFormat"
+                 value="csv"
+                 checked>
+          CSV
+        </label>
+
+        <label>
+          <input type="radio"
+                 id="exportGeoJsonFormat"
+                 name="exportFormat"
+                 value="geojson">
+          GeoJSON
+        </label>
+
+      </div>
+
+    </fieldset>
+
+    <button id="downloadRecords"
+            class="primary"
+            type="button">
+      Download records
+    </button>
+
+    <div class="small" style="margin-top:6px">
+      CSV values may be interpreted as formulas
+      or converted by spreadsheet applications.
+      See Export information and CSV safety.
+    </div>
+
+  </div>
+
+</div>
+<div id="serviceStatus"
+     class="note small hidden"
+     role="status"
+     aria-live="polite"
+     style="margin:8px 0">
+</div>
   <footer class="small">
     <strong>Trait MMAP</strong> is a client-side research interface. Uploaded files are not transmitted by this application.
     Always retain and cite the authoritative source of your underlying data.
@@ -285,7 +720,7 @@ footer{margin:18px 0 4px;padding-top:10px;border-top:1px solid var(--border)}
 <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
 <script src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
 <script src="https://unpkg.com/leaflet.fullscreen@3.0.2/Control.FullScreen.js"></script>
-<script src="https://unpkg.com/leaflet-control-geocoder/dist/Control.Geocoder.js"></script>
+<script src="https://unpkg.com/leaflet-control-geocoder@42.0.0/dist/Control.Geocoder.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.draw/1.0.4/leaflet.draw.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
 
@@ -325,6 +760,8 @@ const state = {
   yearExtent: null
 };
 
+let datasetLoadId = 0;
+const serviceWarnings = new Map();
 // ---------------------------------------------------------------------------
 // Map
 // ---------------------------------------------------------------------------
@@ -366,8 +803,7 @@ map.on("mousemove", e => {
 const street = L.tileLayer(
   "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
   { maxZoom: 19, attribution: "&copy; OpenStreetMap contributors" }
-).addTo(map);
-
+);
 const topo = L.tileLayer(
   "https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png",
   { maxZoom: 17, attribution: "Map data &copy; OpenStreetMap contributors | Map style &copy; OpenTopoMap" }
@@ -377,6 +813,44 @@ const satellite = L.tileLayer(
   "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
   { maxZoom: 19, attribution: "Tiles &copy; Esri" }
 );
+
+
+function monitorBasemap(layer, name) {
+  let hadTileError = false;
+
+  layer.on("loading", () => {
+    hadTileError = false;
+  });
+
+  layer.on("tileerror", () => {
+    if (!map.hasLayer(layer)) return;
+
+    hadTileError = true;
+
+    setServiceWarning(
+      "basemap",
+      `${name} map tiles could not be loaded. ` +
+      "Try another basemap or check your internet connection."
+    );
+  });
+
+  layer.on("load", () => {
+    if (!map.hasLayer(layer)) return;
+
+    if (!hadTileError) {
+      setServiceWarning("basemap", "");
+    }
+  });
+}
+
+
+monitorBasemap(street, "Street");
+monitorBasemap(topo, "Topographic");
+monitorBasemap(satellite, "Satellite");
+street.addTo(map);
+map.on("baselayerchange", () => {
+  setServiceWarning("basemap", "");
+});
 
 const layerControl = L.control.layers(
   { "Street": street, "Topographic": topo, "Satellite": satellite },
@@ -477,6 +951,7 @@ async function refreshEcoregions() {
 
   if (ecoregionRequestController) ecoregionRequestController.abort();
   ecoregionRequestController = new AbortController();
+  const controller = ecoregionRequestController;
 
   const b = map.getBounds();
   const envelope = [
@@ -502,11 +977,16 @@ async function refreshEcoregions() {
   try {
     const response = await fetch(
       `${ECOREGION_SERVICE}/query?${params.toString()}`,
-      { signal: ecoregionRequestController.signal }
+      { signal: controller.signal }
     );
 
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const data = await response.json();
+    if (
+  controller !== ecoregionRequestController ||
+  controller.signal.aborted ||
+  !map.hasLayer(ecoregionGroup)
+) return;
 
     if (data.error) throw new Error(data.error.message || "Ecoregion service error");
 
@@ -530,11 +1010,29 @@ async function refreshEcoregions() {
     });
 
     geo.eachLayer(layer => ecoregionGroup.addLayer(layer));
-  } catch (error) {
-    if (error.name !== "AbortError") {
-      console.warn("Trait MMAP: ecoregion overlay request failed.", error);
-    }
-  }
+    setServiceWarning("ecoregions", "");
+  
+} catch (error) {
+  if (
+    error.name === "AbortError" ||
+    controller !== ecoregionRequestController ||
+    controller.signal.aborted ||
+    !map.hasLayer(ecoregionGroup)
+  ) return;
+
+  ecoregionGroup.clearLayers();
+
+  setServiceWarning(
+    "ecoregions",
+    "Ecoregion boundaries could not be loaded. " +
+    "Specimen filtering, selection, and export remain available."
+  );
+
+  console.warn(
+    "Trait MMAP: ecoregion overlay request failed.",
+    error
+  );
+}
 }
 
 function scheduleEcoregionRefresh() {
@@ -555,6 +1053,10 @@ map.on("overlayremove", e => {
   if (e.layer === ecoregionGroup) {
     if (ecoregionRequestController) ecoregionRequestController.abort();
     ecoregionGroup.clearLayers();
+    clearTimeout(ecoregionRefreshTimer);
+ecoregionRefreshTimer = null;
+
+setServiceWarning("ecoregions", "");
 
     // Defensive cleanup: the pane itself never receives pointer events, so
     // specimen selection remains available immediately after toggling off.
@@ -644,23 +1146,58 @@ function normalizeHeader(s) {
   return String(s ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
 }
 
+/**
+ * Interpret a single numeric measurement for filtering
+ * and visualization.
+ *
+ * Original source values are preserved.
+ * No unit conversion is performed.
+ */
 function parseFinite(v) {
-  if (v === null || v === undefined || String(v).trim() === "") return null;
+  if (v === null || v === undefined) return null;
 
-  // First try a strict numeric conversion.
-  const cleaned = String(v).trim().replace(/,/g, "");
-  const direct = Number(cleaned);
-  if (Number.isFinite(direct)) return direct;
+  const raw = String(v).trim();
+  if (!raw) return null;
 
-  // Research datasets often contain otherwise numeric values with units,
-  // e.g. "23.4 g" or "151 mm".  If a single numeric token is present,
-  // use that token for filtering/visualization while preserving the
-  // original unmodified value in downloads.
-  const match = cleaned.match(/[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?/);
+  const match = raw.match(
+    /^([+-]?(?:(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?)(?:\s*(mm|cm|m|km|mg|g|kg|µg|μg|ug|lb|lbs|oz|in|ft|%|°C|°F))?$/i
+  );
+
   if (!match) return null;
 
-  const n = Number(match[0]);
+  const n = Number(match[1].replace(/,/g, ""));
+
   return Number.isFinite(n) ? n : null;
+}
+
+/**
+ * Interpret coordinates as signed decimal degrees.
+ *
+ * Rejects directional suffixes, ranges, units,
+ * malformed numbers, and out-of-bounds coordinates.
+ */
+function parseCoordinate(v, axis) {
+  if (v === null || v === undefined) return null;
+
+  const raw = String(v).trim();
+
+  if (!/^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/.test(raw)) {
+    return null;
+  }
+
+  const n = Number(raw);
+
+  if (!Number.isFinite(n)) return null;
+
+  if (axis === "lat") {
+    return n >= -90 && n <= 90 ? n : null;
+  }
+
+  if (axis === "lon") {
+    return n >= -180 && n <= 180 ? n : null;
+  }
+
+  return null;
 }
 
 function parseYear(v) {
@@ -693,7 +1230,23 @@ function csvDownload(rows, filename) {
     alert("There are no records to download.");
     return;
   }
-  const csv = Papa.unparse(rows, { quotes: true, newline: "\r\n" });
+  // Preserve source values for scientific reproducibility.
+// Spreadsheet formula neutralization is intentionally disabled.
+// Users are informed of spreadsheet interpretation risks.
+
+const csv = Papa.unparse(
+  {
+    fields: state.headers,
+    data: rows.map(row =>
+      state.headers.map(header => row[header])
+    )
+  },
+  {
+    quotes: true,
+    newline: "\r\n",
+    escapeFormulae: false
+  }
+);
   const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
@@ -713,6 +1266,26 @@ function safeFileStem(name) {
     .replace(/^_+|_+$/g, "") || "trait_mmap_dataset";
 }
 
+
+function setServiceWarning(service, message) {
+  if (message) {
+    serviceWarnings.set(service, message);
+  } else {
+    serviceWarnings.delete(service);
+  }
+
+  const el = $("serviceStatus");
+
+  el.textContent = Array.from(
+    serviceWarnings.values()
+  ).join(" ");
+
+  el.classList.toggle(
+    "hidden",
+    serviceWarnings.size === 0
+  );
+}
+
 function showStatus(text, kind="good") {
   const el = $("statusBanner");
   el.textContent = text;
@@ -720,208 +1293,296 @@ function showStatus(text, kind="good") {
 }
 
 function setStage(stage) {
-  $("mappingSection").classList.toggle("hidden", stage === "upload");
-  $("exploreSection").classList.toggle("hidden", stage !== "explore");
+
+  const exploring = stage === "explore";
+
+  $("uploadSection").classList.toggle(
+    "hidden", exploring
+  );
+
+  $("mappingSection").classList.toggle(
+    "hidden", stage !== "mapping"
+  );
+
+  $("exploreSection").classList.toggle(
+    "hidden", !exploring
+  );
+
+  document.querySelector("aside").classList.toggle(
+    "exploring", exploring
+  );
+
+  if (!exploring) {
+    $("exportFilteredScope").checked = true;
+    $("exportCsvFormat").checked = true;
+  }
+
 }
 
 // ---------------------------------------------------------------------------
-// Example dataset: previous Trait MMAP tracker.json
+// Bundled MSB example dataset
 // ---------------------------------------------------------------------------
-// Parasite records linked to each host are summarized into count/list columns.
-//
-function trackerString(D, idx) {
-  if (idx === null || idx === undefined || idx === -1) return "";
-  return D.s[idx] ?? "";
-}
-
-function trackerHost(D, i) {
-  const x = D.h[i];
-  return {
-    biological_host_id: trackerString(D,x[0]),
-    scientific_name: trackerString(D,x[1]),
-    family: trackerString(D,x[2]),
-    genus: trackerString(D,x[3]),
-    species: trackerString(D,x[4]),
-    sex: trackerString(D,x[5]),
-    life_stage: trackerString(D,x[6]),
-    weight: x[7] ?? "",
-    total_length: x[8] ?? "",
-    tail_length: x[9] ?? "",
-    hind_foot_with_claw: x[10] ?? "",
-    ear_from_notch: x[11] ?? "",
-    reproductive_data: trackerString(D,x[12]),
-    collection_date: trackerString(D,x[13]),
-    collection_year: x[14] ?? "",
-    country: trackerString(D,x[15]),
-    state_province: trackerString(D,x[16]),
-    county: trackerString(D,x[17]),
-    locality: trackerString(D,x[18]),
-    latitude: x[19],
-    longitude: x[20],
-    coordinate_uncertainty_m: x[21] ?? "",
-    host_record_indexes: x[22] || []
-  };
-}
-
-function trackerHostRecord(D, i) {
-  const x = D.hr[i];
-  return {
-    source: trackerString(D,x[0]),
-    guid: trackerString(D,x[1])
-  };
-}
-
-function trackerParasite(D, i) {
-  const x = D.p[i];
-  return {
-    name: trackerString(D,x[3]),
-    family: trackerString(D,x[8])
-  };
-}
-
-function trackerAssociation(D, i) {
-  const x = D.a[i];
-  return { hid:x[0], pid:x[1] };
-}
 
 async function loadExample() {
-  $("fileNote").textContent = "Loading bundled Trait MMAP example data…";
+  const loadId = ++datasetLoadId;
+  const fileName = "example_msb_host_parasite.csv";
+
+  $("fileNote").textContent =
+    "Loading bundled MSB example dataset…";
+
   try {
-    const resp = await fetch("data/tracker.json");
-    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-    const D = await resp.json();
+    const resp = await fetch(`data/${fileName}`);
 
-    const assocByHost = Array.from({length:D.h.length}, () => []);
-    D.a.forEach((_,i) => {
-      const a = trackerAssociation(D,i);
-      if (a.hid >= 0 && a.hid < assocByHost.length) assocByHost[a.hid].push(a.pid);
-    });
+    if (!resp.ok) {
+      throw new Error(`HTTP ${resp.status}`);
+    }
 
-    const rows = D.h.map((_,hid) => {
-      const h = trackerHost(D,hid);
-      const parasiteIds = assocByHost[hid] || [];
-      const parasiteNames = [...new Set(parasiteIds.map(pid => trackerParasite(D,pid).name).filter(Boolean))].sort();
-      const parasiteFamilies = [...new Set(parasiteIds.map(pid => trackerParasite(D,pid).family).filter(Boolean))].sort();
+    const text = await resp.text();
 
-      const records = h.host_record_indexes.map(i => trackerHostRecord(D,i));
-      const guids = records.map(r => r.guid).filter(Boolean);
-      const collections = [...new Set(records.map(r => r.source).filter(Boolean))].sort();
+    // Ignore superseded dataset requests.
+    if (loadId !== datasetLoadId) return;
 
-      return {
-        biological_host_id: h.biological_host_id,
-        scientific_name: h.scientific_name,
-        family: h.family,
-        genus: h.genus,
-        species: h.species,
-        sex: h.sex,
-        life_stage: h.life_stage,
-        weight: h.weight,
-        total_length: h.total_length,
-        tail_length: h.tail_length,
-        hind_foot_with_claw: h.hind_foot_with_claw,
-        ear_from_notch: h.ear_from_notch,
-        reproductive_data: h.reproductive_data,
-        collection_date: h.collection_date,
-        collection_year: h.collection_year,
-        country: h.country,
-        state_province: h.state_province,
-        county: h.county,
-        locality: h.locality,
-        latitude: h.latitude,
-        longitude: h.longitude,
-        coordinate_uncertainty_m: h.coordinate_uncertainty_m,
-        source_collections: collections.join("; "),
-        host_guids: guids.join("; "),
-        parasite_record_count: parasiteIds.length,
-        parasite_taxon_count: parasiteNames.length,
-        parasite_taxa: parasiteNames.join("; "),
-        parasite_families: parasiteFamilies.join("; ")
-      };
-    });
+    // Use the existing validated CSV ingestion pathway.
+    parseDatasetText(text, fileName);
 
-    loadRowsDirect(rows, Object.keys(rows[0] || {}), "Trait_MMAP_previous_tracker_example.csv");
+  } catch (err) {
+    if (loadId !== datasetLoadId) return;
 
-    // Explicit mappings for the bundled example.
-    $("mapLat").value = "latitude";
-    $("mapLon").value = "longitude";
-    $("mapId").value = "biological_host_id";
-    $("mapScientific").value = "scientific_name";
-    $("mapDate").value = "collection_year";
-    $("mapCountry").value = "country";
-    $("mapState").value = "state_province";
-    $("mapLocality").value = "locality";
+    console.error(err);
 
     $("fileNote").textContent =
-      `Trait MMAP previous tracker example: ${rows.length.toLocaleString()} biological host rows loaded.`;
-  } catch (err) {
-    console.error(err);
-    $("fileNote").textContent = "Example dataset could not be loaded.";
-    alert("The bundled tracker.json example could not be loaded. Open Trait MMAP through GitHub Pages or a local HTTP server.");
+      "Example dataset could not be loaded.";
+
+    alert(
+      "The bundled example dataset could not be loaded. " +
+      "Open Trait MMAP through GitHub Pages or a local HTTP server."
+    );
   }
 }
 
-function loadRowsDirect(rows, headers, fileName) {
-  resetDataState();
-  state.fileName = fileName;
-  state.headers = headers;
-  state.rows = rows;
-  buildMappingUI();
-  setStage("mapping");
-}
 
 // ---------------------------------------------------------------------------
 // CSV parsing and mapping setup
 // ---------------------------------------------------------------------------
-function parseDatasetText(text, fileName) {
-  const parsed = Papa.parse(text, {
-    header: true,
-    skipEmptyLines: "greedy",
-    dynamicTyping: false,
-    transformHeader: h => String(h).trim()
-  });
 
-  if (parsed.errors && parsed.errors.length) {
-    const fatal = parsed.errors.filter(e => e.type === "Quotes" || e.type === "Delimiter");
-    if (fatal.length) {
-      alert("The CSV could not be parsed reliably. Check delimiters and quoted fields.");
-      console.error(parsed.errors);
-      return;
-    }
+function parseValidatedCSV(text) {
+  if (!String(text ?? "").trim()) {
+    return {
+      ok: false,
+      errors: ["The CSV file is empty."]
+    };
   }
 
-  const headers = parsed.meta.fields || [];
-  if (!headers.length || !parsed.data.length) {
-    alert("The CSV does not contain a header row and data rows.");
+  const parsed = Papa.parse(text, {
+    header: false,
+    delimiter: ",",
+    skipEmptyLines: true,
+    dynamicTyping: false
+  });
+
+  const errors = [];
+
+  // Reject all reported structural parsing errors.
+  for (const error of parsed.errors || []) {
+    const location = Number.isInteger(error.row)
+      ? `CSV record ${error.row + 1}: `
+      : "";
+
+    errors.push(
+      location + (error.message || "CSV parsing error.")
+    );
+  }
+
+  if (!parsed.data || parsed.data.length < 2) {
+    errors.push(
+      "The CSV must contain a header and at least one data record."
+    );
+
+    return { ok: false, errors };
+  }
+
+  // Retain the existing header whitespace normalization policy.
+  const headers = parsed.data[0].map(
+    value => String(value).trim()
+  );
+
+  const seenHeaders = new Set();
+
+  // Validate column names before constructing objects.
+  headers.forEach((header, index) => {
+    if (!header) {
+      errors.push(
+        `Column ${index + 1} has a blank header.`
+      );
+      return;
+    }
+
+    if (seenHeaders.has(header)) {
+      errors.push(
+        `Duplicate column header: "${header}".`
+      );
+    }
+
+    seenHeaders.add(header);
+  });
+
+  const dataRows = parsed.data.slice(1);
+
+  // Validate the number of fields in every record.
+  dataRows.forEach((row, index) => {
+    if (row.length !== headers.length) {
+      errors.push(
+        `Data record ${index + 1}: expected ` +
+        `${headers.length} fields but found ${row.length}.`
+      );
+    }
+  });
+
+  if (errors.length) {
+    return { ok: false, errors };
+  }
+
+  // Construct records only after structural validation succeeds.
+  const rows = dataRows.map(row =>
+    Object.fromEntries(
+      headers.map((header, index) => [
+        header,
+        row[index]
+      ])
+    )
+  );
+
+  return {
+    ok: true,
+    headers,
+    rows
+  };
+}
+
+
+function parseDatasetText(text, fileName) {
+  const result = parseValidatedCSV(text);
+
+  if (!result.ok) {
+    const maxDisplayedErrors = 10;
+
+    const displayedErrors = result.errors
+      .slice(0, maxDisplayedErrors)
+      .join("\n");
+
+    const remaining =
+      result.errors.length - maxDisplayedErrors;
+
+    const additionalMessage = remaining > 0
+      ? `\n\n${remaining} additional errors detected.`
+      : "";
+
+    alert(
+      "CSV import rejected.\n\n" +
+      displayedErrors +
+      additionalMessage +
+      "\n\nCorrect the source CSV and try again."
+    );
+
+    console.warn(
+      "Trait MMAP: CSV validation failed.",
+      result.errors
+    );
+
     return;
   }
 
   resetDataState();
+
   state.fileName = fileName;
-  state.headers = headers;
-  state.rows = parsed.data;
-  $("fileNote").textContent = `${fileName}: ${state.rows.length.toLocaleString()} data rows loaded.`;
+  state.headers = result.headers;
+  state.rows = result.rows;
+
+  $("fileNote").textContent =
+    `${fileName}: ` +
+    `${state.rows.length.toLocaleString()} data rows loaded.`;
+
   buildMappingUI();
   setStage("mapping");
 }
 
 function resetDataState() {
+  // Cancel pending dataset rendering operations.
+  clearTimeout(filterRenderTimer);
+  clearTimeout(viewportRenderTimer);
+
+  filterRenderTimer = null;
+  viewportRenderTimer = null;
+
+  // Clear uploaded data and configuration.
   state.fileName = "";
   state.headers = [];
   state.rows = [];
   state.records = [];
   state.mappings = {};
   state.traitDefs = [];
+
+  // Clear filter and selection state.
   state.traitFilters.clear();
   state.coreFilters.clear();
   state.selected.clear();
   state.visible.clear();
+
+  // Clear derived record caches.
+  state.filteredRecords = [];
+  state.recordByRowIndex.clear();
   state.markers.clear();
+
   state.invalidCoordinateRows = [];
   state.yearExtent = null;
 
+  // Clear dataset-specific map layers.
+  map.closePopup();
+
   cluster.clearLayers();
+  plainPoints.clearLayers();
   drawnItems.clearLayers();
+
+  heatLayer.setLatLngs([]);
+
+  if (map.hasLayer(heatLayer)) {
+    map.removeLayer(heatLayer);
+  }
+
+  // Reset performance statistics.
+  lastFilterMs = 0;
+  lastEvaluatedCount = 0;
+  lastMatchedCount = 0;
+
+  // Reset dataset summary.
+  $("nRows").textContent = "0";
+  $("nMappable").textContent = "0";
+  $("nVisible").textContent = "0";
+  $("nSelected").textContent = "0";
+  $("nSelected").title = "";
+
+  $("selectionNote").textContent = "";
+  $("validationNote").textContent = "";
+  $("performanceReadout").textContent = "";
+
+  // Clear previous filter controls.
+  $("coreFilters").innerHTML = "";
+  $("traitFilters").innerHTML = "";
+
+  $("yearFilterBlock").classList.add("hidden");
+  $("includeUnknownYear").checked = true;
+
+  // Reset dataset-specific visualization controls.
+  $("colorBy").innerHTML =
+    '<option value="">None</option>';
+
+  $("sizeBy").innerHTML =
+    '<option value="">None</option>';
+
+  $("clusterToggle").checked = true;
+  $("heatToggle").checked = false;
 }
+
 
 function fillColumnSelect(id, required=false) {
   const el = $(id);
@@ -1098,9 +1759,10 @@ function buildRecords() {
   const years = [];
 
   state.rows.forEach((row, rowIndex) => {
-    const lat = parseFinite(row[m.lat]);
-    const lon = parseFinite(row[m.lon]);
-    const validCoords = lat !== null && lon !== null && lat >= -90 && lat <= 90 && lon >= -180 && lon <= 180;
+    const lat = parseCoordinate(row[m.lat], "lat");
+    const lon = parseCoordinate(row[m.lon], "lon");
+
+    const validCoords = lat !== null && lon !== null;
 
     if (!validCoords) {
       state.invalidCoordinateRows.push(rowIndex);
@@ -1522,7 +2184,10 @@ function traitPasses(row) {
       const active = exactText !== "" || minText !== "" || maxText !== "";
       if (!active) continue;
       const n = parseFinite(raw);
-      if (n === null) return false;
+      if (n === null) {
+        if (filter.missingCheck.checked) continue;
+        return false;
+      }
       const exact = exactText === "" ? null : Number(exactText);
       const min = minText === "" ? null : Number(minText);
       const max = maxText === "" ? null : Number(maxText);
@@ -1595,7 +2260,8 @@ function compileFilterPlan() {
         field: filter.field,
         exact: exact !== null && Number.isFinite(exact) ? exact : null,
         min: min !== null && Number.isFinite(min) ? min : null,
-        max: max !== null && Number.isFinite(max) ? max : null
+        max: max !== null && Number.isFinite(max) ? max : null,
+        includeMissing: filter.missingCheck.checked
       });
       continue;
     }
@@ -1616,7 +2282,7 @@ function compileFilterPlan() {
     const minActive = minY !== null && Number.isFinite(minY) && minY > fullMin;
     const maxActive = maxY !== null && Number.isFinite(maxY) && maxY < fullMax;
 
-    if (minActive || maxActive) {
+    if (minActive || maxActive || !$("includeUnknownYear").checked) {
       plan.year = {
         min: minActive ? minY : null,
         max: maxActive ? maxY : null,
@@ -1640,7 +2306,10 @@ function recordPassesCompiled(rec, plan) {
 
   for (const filter of plan.numeric) {
     const n = parseFinite(row[filter.field]);
-    if (n === null) return false;
+    if (n === null) {
+      if (filter.includeMissing) continue;
+      return false;
+    }
     if (filter.exact !== null && n !== filter.exact) return false;
     if (filter.min !== null && n < filter.min) return false;
     if (filter.max !== null && n > filter.max) return false;
@@ -1677,10 +2346,25 @@ let lastFilterMs = 0;
 let lastEvaluatedCount = 0;
 let lastMatchedCount = 0;
 
+
 function scheduleFilterRender(delay = 220) {
   clearTimeout(filterRenderTimer);
-  filterRenderTimer = setTimeout(() => render(), delay);
+
+  filterRenderTimer = setTimeout(() => {
+    filterRenderTimer = null;
+    render();
+  }, delay);
 }
+
+function flushPendingFilterRender() {
+  if (filterRenderTimer === null) return;
+
+  clearTimeout(filterRenderTimer);
+  filterRenderTimer = null;
+
+  render();
+}
+
 
 function scheduleViewportRender(delay = 80) {
   clearTimeout(viewportRenderTimer);
@@ -1791,11 +2475,11 @@ function activeFilterDescriptions() {
     const max = $("yearMax").value.trim();
     const minActive = min !== "" && Number.isFinite(Number(min)) && Number(min) > state.yearExtent[0];
     const maxActive = max !== "" && Number.isFinite(Number(max)) && Number(max) < state.yearExtent[1];
-    const yearFilterActive = minActive || maxActive;
 
     if (minActive) parts.push(`year ≥ ${min}`);
     if (maxActive) parts.push(`year ≤ ${max}`);
-    if (yearFilterActive && !$("includeUnknownYear").checked) parts.push("known year only");
+    if (!$("includeUnknownYear").checked) parts.push("known year only");
+    else if (minActive || maxActive) parts.push("unknown years included");
   }
 
   for (const filter of state.traitFilters.values()) {
@@ -1809,6 +2493,7 @@ function activeFilterDescriptions() {
       if (filter.exactInput.value.trim()) parts.push(`${filter.field} = ${filter.exactInput.value.trim()}`);
       if (filter.minInput.value.trim()) parts.push(`${filter.field} ≥ ${filter.minInput.value.trim()}`);
       if (filter.maxInput.value.trim()) parts.push(`${filter.field} ≤ ${filter.maxInput.value.trim()}`);
+      if (filter.missingCheck.checked && [filter.exactInput, filter.minInput, filter.maxInput].some(el => el.value.trim())) parts.push(`${filter.field}: missing/unparseable values included`);
     }
   }
   return parts;
@@ -1830,13 +2515,21 @@ function setPointDisplayMode() {
   else plainPoints.addTo(map);
 }
 
+
 function zoomToFiltered() {
+  flushPendingFilterRender();
+
   const pts = state.records
     .filter(r => state.visible.has(r.rowIndex))
-    .map(r => [r.lat,r.lon]);
-  if (!pts.length) return alert("No filtered records are currently visible.");
+    .map(r => [r.lat, r.lon]);
+
+  if (!pts.length) {
+    return alert("No filtered records are currently visible.");
+  }
+
   map.fitBounds(L.latLngBounds(pts).pad(.06));
 }
+
 
 function renderMapOnly() {
   if (!state.records.length) return;
@@ -1915,6 +2608,9 @@ function renderMapOnly() {
 }
 
 function render() {
+  clearTimeout(filterRenderTimer);
+  filterRenderTimer = null;
+
   if (!state.records.length) return;
 
   const t0 = performance.now();
@@ -1949,9 +2645,42 @@ function render() {
   );
 }
 
-function updateSelectionCount() {
-  $("nSelected").textContent = state.selected.size.toLocaleString();
+/**
+ * Return all selected records that satisfy the current filters.
+ * The spatial selection remains unchanged with filter change.
+ */
+function getActiveSelection() {
+  const active = new Set();
+
+  for (const rowIndex of state.selected) {
+    if (state.visible.has(rowIndex)) {
+      active.add(rowIndex);
+    }
+  }
+
+  return active;
 }
+
+
+function updateSelectionCount() {
+  const active = getActiveSelection();
+  const total = state.selected.size;
+
+  $("nSelected").textContent =
+    active.size.toLocaleString();
+
+  $("nSelected").title =
+    `${active.size.toLocaleString()} selected records match ` +
+    `the current filters; ${total.toLocaleString()} records ` +
+    `are stored in the selection.`;
+
+  $("selectionNote").textContent =
+    total > active.size
+      ? `${(total - active.size).toLocaleString()} additional ` +
+        `selected records are excluded by current filters.`
+      : "";
+}
+
 
 // ---------------------------------------------------------------------------
 // Spatial selection
@@ -1976,14 +2705,12 @@ map.on(L.Draw.Event.CREATED, e => {
   if (e.layerType === "rectangle" && e.layer.getBounds) {
     const bounds = e.layer.getBounds();
     for (const rec of state.records) {
-      if (!state.visible.has(rec.rowIndex)) continue;
       if (bounds.contains([rec.lat, rec.lon])) state.selected.add(rec.rowIndex);
     }
   } else {
     const latlngs = e.layer.getLatLngs();
     const ring = Array.isArray(latlngs[0]) ? latlngs[0] : latlngs;
     for (const rec of state.records) {
-      if (!state.visible.has(rec.rowIndex)) continue;
       if (pointInPolygon(rec.lat, rec.lon, ring)) state.selected.add(rec.rowIndex);
     }
   }
@@ -1993,21 +2720,18 @@ map.on(L.Draw.Event.CREATED, e => {
 // ---------------------------------------------------------------------------
 // Export
 // ---------------------------------------------------------------------------
+
 function exportRows(rowIndexes, suffix) {
   const ordered = [...rowIndexes].sort((a,b) => a-b);
-  const rows = ordered.map(rowIndex => {
-    const original = { ...state.rows[rowIndex] };
-    const rec = state.recordByRowIndex.get(rowIndex);
-    return {
-      ...original,
-      trait_mmap_selected: state.selected.has(rowIndex) ? "yes" : "no",
-      trait_mmap_latitude: rec ? rec.lat : "",
-      trait_mmap_longitude: rec ? rec.lon : "",
-      trait_mmap_year: rec && rec.year !== null ? rec.year : ""
-    };
-  });
 
-  csvDownload(rows, `${safeFileStem(state.fileName)}_${suffix}.csv`);
+  const rows = ordered.map(rowIndex => ({
+    ...state.rows[rowIndex]
+  }));
+
+  csvDownload(
+    rows,
+    `${safeFileStem(state.fileName)}_${suffix}.csv`
+  );
 }
 
 
@@ -2019,11 +2743,9 @@ function geoJSONDownload(rowIndexes, suffix) {
     return {
       type:"Feature",
       geometry:{ type:"Point", coordinates:[rec.lon, rec.lat] },
-      properties:{
-        ...state.rows[rowIndex],
-        trait_mmap_selected: state.selected.has(rowIndex) ? "yes" : "no",
-        trait_mmap_year: rec.year !== null ? rec.year : ""
-      }
+      properties: {
+  ...state.rows[rowIndex]
+}
     };
   }).filter(Boolean);
 
@@ -2050,28 +2772,55 @@ function geoJSONDownload(rowIndexes, suffix) {
 }
 
 function downloadFilteredGeoJSON() {
+  flushPendingFilterRender();
+
   geoJSONDownload(state.visible, "trait_mmap_filtered");
 }
 
+
 function downloadSelectedGeoJSON() {
-  if (!state.selected.size) {
-    alert("No records are currently selected. Right-click points or draw a rectangle/polygon first.");
+  flushPendingFilterRender();
+
+  const active = getActiveSelection();
+
+  if (!active.size) {
+    alert(
+      state.selected.size
+        ? "No selected records match the current filters."
+        : "No records are currently selected. Right-click points or draw a rectangle/polygon first."
+    );
     return;
   }
-  geoJSONDownload(state.selected, "trait_mmap_selected");
+
+  geoJSONDownload(active, "trait_mmap_selected");
 }
 
+
 function downloadFiltered() {
+  flushPendingFilterRender();
+
   exportRows(state.visible, "trait_mmap_filtered");
 }
 
+
+
 function downloadSelected() {
-  if (!state.selected.size) {
-    alert("No records are currently selected. Right-click points or draw a polygon first.");
+  flushPendingFilterRender();
+
+  const active = getActiveSelection();
+
+  if (!active.size) {
+    alert(
+      state.selected.size
+        ? "No selected records match the current filters."
+        : "No records are currently selected. Right-click points or draw a polygon first."
+    );
     return;
   }
-  exportRows(state.selected, "trait_mmap_selected");
+
+  exportRows(active, "trait_mmap_selected");
 }
+
 
 // ---------------------------------------------------------------------------
 // Start/remap/reset workflow
@@ -2100,6 +2849,7 @@ function beginExploration() {
     (invalid ? ` Excluded rows remain in the original uploaded file but are not included in filtered-map exports.` : "");
 
   state.selected.clear();
+  drawnItems.clearLayers();
   setStage("explore");
 
   const pts = state.records.map(r => [r.lat,r.lon]);
@@ -2112,15 +2862,27 @@ function remapDataset() {
   setStage("mapping");
 }
 
+
 function replaceDataset() {
-  if (!confirm("Load a different dataset? Current browser-session mappings, filters, and selections will be cleared.")) return;
+  if (!confirm(
+    "Load a different dataset? Current browser-session mappings, filters, and selections will be cleared."
+  )) return;
+
+  // Invalidate any unfinished dataset requests.
+  datasetLoadId++;
+
   resetDataState();
+
   $("csvFile").value = "";
   $("fileNote").textContent = "No dataset loaded.";
-  $("mappingSection").classList.add("hidden");
-  $("exploreSection").classList.add("hidden");
-  map.setView([39,-98],4);
+
+  setStage("upload");
+
+  map.setView([39, -98], 4);
+
+  showStatus("No dataset loaded.");
 }
+
 
 function resetFiltersOnly() {
   if (state.yearExtent) {
@@ -2166,11 +2928,30 @@ function resetFiltersOnly() {
 // ---------------------------------------------------------------------------
 // Event listeners
 // ---------------------------------------------------------------------------
+
 $("csvFile").addEventListener("change", async e => {
   const file = e.target.files[0];
+
   if (!file) return;
-  parseDatasetText(await file.text(), file.name);
+
+  const loadId = ++datasetLoadId;
+
+  try {
+    const text = await file.text();
+
+    // Ignore a superseded dataset request.
+    if (loadId !== datasetLoadId) return;
+
+    parseDatasetText(text, file.name);
+
+  } catch (err) {
+    if (loadId !== datasetLoadId) return;
+
+    console.error(err);
+    alert("The selected CSV file could not be read.");
+  }
 });
+
 
 $("loadExample").addEventListener("click", loadExample);
 
@@ -2207,10 +2988,30 @@ $("clusterToggle").addEventListener("change", renderMapOnly);
 $("heatToggle").addEventListener("change", renderMapOnly);
 map.on("moveend zoomend", () => scheduleViewportRender());
 $("zoomFiltered").addEventListener("click", zoomToFiltered);
-$("downloadFilteredGeoJSON").addEventListener("click", downloadFilteredGeoJSON);
-$("downloadSelectedGeoJSON").addEventListener("click", downloadSelectedGeoJSON);
-$("downloadFiltered").addEventListener("click", downloadFiltered);
-$("downloadSelected").addEventListener("click", downloadSelected);
+$("downloadRecords").addEventListener("click", () => {
+
+  const selectedOnly = $("exportSelectedScope").checked;
+  const geoJSON = $("exportGeoJsonFormat").checked;
+
+  if (selectedOnly) {
+
+    if (geoJSON) {
+      downloadSelectedGeoJSON();
+    } else {
+      downloadSelected();
+    }
+
+  } else {
+
+    if (geoJSON) {
+      downloadFilteredGeoJSON();
+    } else {
+      downloadFiltered();
+    }
+
+  }
+
+});
 $("remapDataset").addEventListener("click", remapDataset);
 $("replaceDataset").addEventListener("click", replaceDataset);
 
