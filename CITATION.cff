@@ -25,6 +25,8 @@ authors:
     affiliation: "Kansas State Biorepository & Kansas State University"
     
 version: "1.0.0"
+date-released: "2026-12-22"
+doi: "10.5281/zenodo.25537406"
 
 repository-code: "https://github.com/scspeck/TRAIT_MMAP"
 
