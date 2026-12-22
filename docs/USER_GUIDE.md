@@ -45,9 +45,7 @@ Trait MMAP rejects structurally malformed CSV files instead of silently modifyin
 See [Preparing data](DATA_FORMAT.md) for detailed formatting requirements.
 
 ### Load the bundled example dataset
-Users can also explore Trait MMAP without preparing their own dataset. Select **Load example dataset** to load the bundled mammal and parasite example.
-The example organizes biological host records together with summarized parasite-associated attributes, allowing users to explore host morphology, taxonomy, geographic distributions, and associated parasite information.
-The bundled example demonstrates the application workflow. It should not be interpreted as a complete or representative inventory of mammal and parasite diversity.
+Users can explore Trait MMAP without preparing their own dataset. Select **Load example dataset** to load the bundled MSB mammal dataset, which includes summarized information about documented parasite associations. The example contains 17,189 mammal catalog records and demonstrates the exploration of morphology, taxonomy, geographic distributions, and associated parasite information. The dataset is intended for software demonstration and should not be interpreted as a complete or representative inventory of mammal and parasite diversity. See the [Example dataset documentation](../data/README.md) for data provenance, preparation methods, licensing, and scientific limitations.
 
 ## 3. Configuring core fields
 
