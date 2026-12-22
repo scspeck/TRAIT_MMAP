@@ -1,5 +1,5 @@
 # Trait MMAP
-#[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25537406.svg)](https://doi.org/10.5281/zenodo.25537406)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25537406.svg)](https://doi.org/10.5281/zenodo.25537406)
 
 **Trait MMAP (Mapper for Mammals and Parasites)** is an open-source, browser-based research application for the interactive spatial exploration, trait-based filtering, selection, and export of georeferenced biological datasets. Trait MMAP was developed to improve the accessibility and usability of biological data associated with natural history collections, biodiversity databases, ecological monitoring programs, and individual research projects. Although developed with mammal and parasite research in mind, Trait MMAP can accommodate other georeferenced biological datasets without requiring a predetermined taxonomic or database-specific structure.
 
