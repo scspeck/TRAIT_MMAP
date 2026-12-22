@@ -3,14 +3,14 @@
 
 This document records significant functionality, implementation changes, scientific interpretation policies, and validation activities associated with versioned releases of Trait MMAP. For detailed implementation findings, see the [Release audit](docs/RELEASE_AUDIT.md). For validation methods and performance observations, see [Validation and performance](docs/VALIDATION.md).
 
-## v1.0.0 — Unreleased
+## v1.0.0
 
 First stable public research release of Trait MMAP (Mapper for Mammals and Parasites). Trait MMAP provides a browser-based environment for the interactive spatial exploration, trait-based filtering, selection, and export of georeferenced biological datasets.
 
 ### Core functionality
 
 - User-uploaded CSV datasets.
-- Bundled mammal and parasite demonstration dataset.
+- Bundled MSB mammal dataset containing documented parasite associations, loaded through the validated CSV ingestion pathway.
 - Flexible geographic, taxonomic, temporal, and record identifier field assignments.
 - Automatic field and trait-type recommendations with manual configuration.
 - Numeric, categorical, and text trait filtering.
@@ -128,6 +128,8 @@ First stable public research release of Trait MMAP (Mapper for Mammals and Paras
 - Consolidated validation procedures and demonstrated performance observations.
 - Finalized the implementation audit record.
 - Documented software dependency versions, scientific limitations, data privacy, and export safety.
+- Documented example dataset provenance, licensing, preparation methods, derived attributes, and scientific limitations.
+- Provided a reproducible R workflow for preparing the bundled example dataset.
 
 ### Known limitations
 
