@@ -48,8 +48,7 @@ Trait MMAP follows five core stages:
 ### 1. Upload a dataset
 
 Open Trait MMAP and upload a CSV file containing geographic coordinates and associated biological attributes.
-
-Alternatively, select **Load example dataset** to explore the application using the bundled mammal and parasite example.
+Alternatively, select **Load example dataset** to explore the application using a bundled dataset of mammal specimens and documented parasite associations from the Museum of Southwestern Biology. Dataset provenance, preparation methods, derived attributes, and scientific limitations are documented in the [Example dataset documentation](data/README.md).
 
 ### 2. Configure fields and traits
 
@@ -272,8 +271,9 @@ Trait MMAP v1.0.0 uses the following version-pinned external JavaScript and CSS 
 All external JavaScript and CSS dependencies are version-pinned to reduce unintended changes in application behavior and improve software reproducibility. Dependencies are delivered through external content delivery networks, including UNPKG and CDNJS. Version pinning does not guarantee permanent availability of these resources. External software, geographic services, and reference datasets remain subject to their respective licenses, attribution requirements, and terms of use.
 
 ## Project status
-Trait MMAP is undergoing final documentation and release preparation for its first stable public research release, v1.0.0. Core implementation, controlled validation, scientific validation, large-dataset testing, and interface refinement have been completed for the release candidate. Future functionality will be developed separately from the stable release.
+Trait MMAP v1.0.0 is the first stable public research release. The application has completed a structured implementation audit, automated regression testing, controlled browser validation, scientific data validation, large-dataset testing, and interface refinement.
 
+Future functionality and substantive implementation changes will be developed separately from the stable release.
 ## Citation
 
 If you use Trait MMAP in research, teaching, or other published work, please cite the software version used and the authoritative sources of your underlying biological data. Citation metadata is provided in [CITATION.cff](CITATION.cff). A formal archival citation and digital object identifier (DOI) will be added with the first versioned public release. Until the archival citation is available, please cite the GitHub repository and specify the software version or commit used.
