@@ -280,7 +280,7 @@ If you use Trait MMAP in research, teaching, or other published work, please cit
 
 ## License
 
-Trait MMAP software and associated documentation are distributed under the MIT License. See [LICENSE](LICENSE) for details. The software license does not supersede the licenses or usage restrictions associated with uploaded biological datasets, bundled example data, external software, or geographic reference services.
+Trait MMAP software and associated documentation are distributed under the MIT License. See [LICENSE](LICENSE) for details. The software license does not supersede the licenses or usage restrictions associated with uploaded biological datasets, bundled example data, external software, or geographic reference services. The bundled example dataset is subject to its original source data licensing conditions, documented in [Example dataset licensing](data/LICENSE.md).
 
 ## Feedback and contributions
 Researchers and users are encouraged to report reproducible issues and suggest improvements through the [GitHub issue tracker](https://github.com/scspeck/TRAIT_MMAP/issues). When reporting an issue, include the Trait MMAP version, browser, relevant workflow, and sufficient information to reproduce the behavior. Do not publicly submit sensitive specimen records, restricted geographic locations, or unpublished research data.
