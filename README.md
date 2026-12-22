@@ -1,4 +1,5 @@
 # Trait MMAP
+#[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25537406.svg)](https://doi.org/10.5281/zenodo.25537406)
 
 **Trait MMAP (Mapper for Mammals and Parasites)** is an open-source, browser-based research application for the interactive spatial exploration, trait-based filtering, selection, and export of georeferenced biological datasets. Trait MMAP was developed to improve the accessibility and usability of biological data associated with natural history collections, biodiversity databases, ecological monitoring programs, and individual research projects. Although developed with mammal and parasite research in mind, Trait MMAP can accommodate other georeferenced biological datasets without requiring a predetermined taxonomic or database-specific structure.
 
@@ -276,7 +277,11 @@ Trait MMAP v1.0.0 is the first stable public research release. The application h
 Future functionality and substantive implementation changes will be developed separately from the stable release.
 ## Citation
 
-If you use Trait MMAP in research, teaching, or other published work, please cite the software version used and the authoritative sources of your underlying biological data. Citation metadata is provided in [CITATION.cff](CITATION.cff). A formal archival citation and digital object identifier (DOI) will be added with the first versioned public release. Until the archival citation is available, please cite the GitHub repository and specify the software version or commit used.
+If you use Trait MMAP in research, teaching, or published work, please cite the software version used and acknowledge the authoritative sources of your underlying biological data.
+Speck, S. C., Wooten, L. T. P., Cook, J. A., & Hope, A. G. (2026). Trait MMAP: Mapper for Mammals and Parasites (Version 1.0.0) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.25537406
+Citation metadata is available in [CITATION.cff](CITATION.cff).
+- [Version 1.0.0 DOI](https://doi.org/10.5281/zenodo.25537406)
+- [All-versions DOI](https://doi.org/10.5281/zenodo.25537405)
 
 ## License
 
