@@ -1320,155 +1320,46 @@ function setStage(stage) {
 }
 
 // ---------------------------------------------------------------------------
-// Example dataset: previous Trait MMAP tracker.json
+// Bundled MSB example dataset
 // ---------------------------------------------------------------------------
-// Parasite records linked to each host are summarized into count/list columns.
-//
-function trackerString(D, idx) {
-  if (idx === null || idx === undefined || idx === -1) return "";
-  return D.s[idx] ?? "";
-}
-
-function trackerHost(D, i) {
-  const x = D.h[i];
-  return {
-    biological_host_id: trackerString(D,x[0]),
-    scientific_name: trackerString(D,x[1]),
-    family: trackerString(D,x[2]),
-    genus: trackerString(D,x[3]),
-    species: trackerString(D,x[4]),
-    sex: trackerString(D,x[5]),
-    life_stage: trackerString(D,x[6]),
-    weight: x[7] ?? "",
-    total_length: x[8] ?? "",
-    tail_length: x[9] ?? "",
-    hind_foot_with_claw: x[10] ?? "",
-    ear_from_notch: x[11] ?? "",
-    reproductive_data: trackerString(D,x[12]),
-    collection_date: trackerString(D,x[13]),
-    collection_year: x[14] ?? "",
-    country: trackerString(D,x[15]),
-    state_province: trackerString(D,x[16]),
-    county: trackerString(D,x[17]),
-    locality: trackerString(D,x[18]),
-    latitude: x[19],
-    longitude: x[20],
-    coordinate_uncertainty_m: x[21] ?? "",
-    host_record_indexes: x[22] || []
-  };
-}
-
-function trackerHostRecord(D, i) {
-  const x = D.hr[i];
-  return {
-    source: trackerString(D,x[0]),
-    guid: trackerString(D,x[1])
-  };
-}
-
-function trackerParasite(D, i) {
-  const x = D.p[i];
-  return {
-    name: trackerString(D,x[3]),
-    family: trackerString(D,x[8])
-  };
-}
-
-function trackerAssociation(D, i) {
-  const x = D.a[i];
-  return { hid:x[0], pid:x[1] };
-}
 
 async function loadExample() {
   const loadId = ++datasetLoadId;
+  const fileName = "example_msb_host_parasite.csv";
 
-  $("fileNote").textContent = "Loading bundled Trait MMAP example data…";
+  $("fileNote").textContent =
+    "Loading bundled MSB example dataset…";
+
   try {
-    const resp = await fetch("data/tracker.json");
-    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-    const D = await resp.json();
+    const resp = await fetch(`data/${fileName}`);
 
-if (loadId !== datasetLoadId) return;
+    if (!resp.ok) {
+      throw new Error(`HTTP ${resp.status}`);
+    }
 
-    const assocByHost = Array.from({length:D.h.length}, () => []);
-    D.a.forEach((_,i) => {
-      const a = trackerAssociation(D,i);
-      if (a.hid >= 0 && a.hid < assocByHost.length) assocByHost[a.hid].push(a.pid);
-    });
+    const text = await resp.text();
 
-    const rows = D.h.map((_,hid) => {
-      const h = trackerHost(D,hid);
-      const parasiteIds = assocByHost[hid] || [];
-      const parasiteNames = [...new Set(parasiteIds.map(pid => trackerParasite(D,pid).name).filter(Boolean))].sort();
-      const parasiteFamilies = [...new Set(parasiteIds.map(pid => trackerParasite(D,pid).family).filter(Boolean))].sort();
+    // Ignore superseded dataset requests.
+    if (loadId !== datasetLoadId) return;
 
-      const records = h.host_record_indexes.map(i => trackerHostRecord(D,i));
-      const guids = records.map(r => r.guid).filter(Boolean);
-      const collections = [...new Set(records.map(r => r.source).filter(Boolean))].sort();
+    // Use the existing validated CSV ingestion pathway.
+    parseDatasetText(text, fileName);
 
-      return {
-        biological_host_id: h.biological_host_id,
-        scientific_name: h.scientific_name,
-        family: h.family,
-        genus: h.genus,
-        species: h.species,
-        sex: h.sex,
-        life_stage: h.life_stage,
-        weight: h.weight,
-        total_length: h.total_length,
-        tail_length: h.tail_length,
-        hind_foot_with_claw: h.hind_foot_with_claw,
-        ear_from_notch: h.ear_from_notch,
-        reproductive_data: h.reproductive_data,
-        collection_date: h.collection_date,
-        collection_year: h.collection_year,
-        country: h.country,
-        state_province: h.state_province,
-        county: h.county,
-        locality: h.locality,
-        latitude: h.latitude,
-        longitude: h.longitude,
-        coordinate_uncertainty_m: h.coordinate_uncertainty_m,
-        source_collections: collections.join("; "),
-        host_guids: guids.join("; "),
-        parasite_record_count: parasiteIds.length,
-        parasite_taxon_count: parasiteNames.length,
-        parasite_taxa: parasiteNames.join("; "),
-        parasite_families: parasiteFamilies.join("; ")
-      };
-    });
+  } catch (err) {
+    if (loadId !== datasetLoadId) return;
 
-    loadRowsDirect(rows, Object.keys(rows[0] || {}), "Trait_MMAP_previous_tracker_example.csv");
-
-    // Explicit mappings for the bundled example.
-    $("mapLat").value = "latitude";
-    $("mapLon").value = "longitude";
-    $("mapId").value = "biological_host_id";
-    $("mapScientific").value = "scientific_name";
-    $("mapDate").value = "collection_year";
-    $("mapCountry").value = "country";
-    $("mapState").value = "state_province";
-    $("mapLocality").value = "locality";
+    console.error(err);
 
     $("fileNote").textContent =
-      `Trait MMAP previous tracker example: ${rows.length.toLocaleString()} biological host rows loaded.`;
-  } catch (err) {
-  if (loadId !== datasetLoadId) return;
+      "Example dataset could not be loaded.";
 
-  console.error(err);
-  $("fileNote").textContent = "Example dataset could not be loaded.";
-  alert("The bundled tracker.json example could not be loaded. Open Trait MMAP through GitHub Pages or a local HTTP server.");
-}
+    alert(
+      "The bundled example dataset could not be loaded. " +
+      "Open Trait MMAP through GitHub Pages or a local HTTP server."
+    );
+  }
 }
 
-function loadRowsDirect(rows, headers, fileName) {
-  resetDataState();
-  state.fileName = fileName;
-  state.headers = headers;
-  state.rows = rows;
-  buildMappingUI();
-  setStage("mapping");
-}
 
 // ---------------------------------------------------------------------------
 // CSV parsing and mapping setup
